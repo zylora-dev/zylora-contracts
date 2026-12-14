@@ -1560,8 +1560,11 @@ paths:
       operationId: changePlan
       summary: Change plan
       description: |
-        Initiates a plan change. Returns a redirect URL to the payment provider checkout.
-        Downgrades take effect at the end of the current billing period.
+        Initiates a plan change. Without a subscription, returns a checkout URL to
+        redirect to. With one, the existing subscription is changed and
+        `checkout_url` is null: upgrades apply immediately, charging the price
+        difference to the saved payment method, and downgrades take effect at the
+        end of the current billing period.
       tags: [Billing]
       requestBody:
         required: true
@@ -1585,7 +1588,7 @@ paths:
                   format: uri
       responses:
         "200":
-          description: Plan change redirect URL
+          description: Checkout URL, or the outcome of changing an existing subscription
           headers:
             X-Request-Id:
               $ref: "#/components/headers/X-Request-Id"
@@ -1599,11 +1602,18 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [checkout_url]
+                required: [checkout_url, status]
                 properties:
                   checkout_url:
-                    type: string
+                    type: [string, "null"]
                     format: uri
+                  subscription_id:
+                    type: string
+                  target_tier:
+                    $ref: "#/components/schemas/TierEnum"
+                  status:
+                    type: string
+                    enum: [pending, scheduled]
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":

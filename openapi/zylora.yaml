@@ -3547,6 +3547,18 @@ components:
         requests_per_minute:
           type: integer
           format: int64
+        daily_runs:
+          type: [integer, "null"]
+          format: int64
+          description: Runs per UTC day. Null means no daily limit.
+        daily_cold_starts:
+          type: [integer, "null"]
+          format: int64
+          description: Cold starts per UTC day. Null means no daily limit.
+        daily_gpu_seconds:
+          type: [integer, "null"]
+          format: int64
+          description: Billed GPU-seconds per UTC day. Null means no daily limit.
 
     WhoamiResponse:
       type: object

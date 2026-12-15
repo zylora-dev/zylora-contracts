@@ -557,7 +557,9 @@ paths:
       summary: Invoke function (synchronous)
       description: |
         Synchronously invokes a GPU function and waits for the result.
-        The request body is passed directly to your function's handler.
+        The request body is passed directly to your function's handler. In container mode the
+        body is POSTed to the deployment's `invoke_path` and the container's JSON answer is
+        returned as `output`. `{id}` accepts the function UUID or slug.
         Maximum response wait: 5 minutes (matches `timeout_seconds` default).
       tags: [Functions]
       parameters:
@@ -800,11 +802,18 @@ paths:
       operationId: deployFunction
       summary: Deploy function
       description: |
-        Triggers a new deployment for a function. The engine will:
-        1. Build a container image from source
-        2. Push it to the container registry
-        3. Provision GPU instances
-        4. Route traffic once healthy
+        Triggers a new deployment for a function. `{id}` accepts the function UUID or its slug
+        (the name used by `zy deploy`); the function is created on first deploy.
+
+        Deploy modes (`mode`):
+        - `function` (default): upload your project as a `tar.gz` in the `bundle` field. No image
+          is built; the bundle runs on the shared Zylora runtime image.
+        - `container`: run a public image as-is (llama.cpp, vLLM, ...). No upload; set `image`,
+          optionally `port`, `command`, `health_path`, `invoke_path`, `model_cache`.
+        - `dockerfile`: not available yet.
+
+        Returns the deployment id; poll the deployment or subscribe to webhooks for
+        `deployment.active` / `deployment.failed`.
 
         Returns a deployment object. Poll the deployment status or subscribe to webhooks
         for `deployment.active` / `deployment.failed` events.
@@ -813,6 +822,9 @@ paths:
         - $ref: "#/components/parameters/ResourceId"
       requestBody:
         content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/DeployMultipartRequest"
           application/json:
             schema:
               $ref: "#/components/schemas/DeployRequest"
@@ -2881,9 +2893,93 @@ components:
           type: string
           format: date-time
 
+    ContainerSettings:
+      type: object
+      description: "Settings for container-mode deployments (mode = container)."
+      properties:
+        image:
+          type: string
+          example: ghcr.io/ggml-org/llama.cpp:server-cuda
+          description: >-
+            Public image reference. Allowed registries: Docker Hub, ghcr.io, quay.io, nvcr.io,
+            gcr.io, Artifact Registry (*.pkg.dev), public.ecr.aws.
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 8080
+          description: Port the image listens on.
+        command:
+          type: array
+          items:
+            type: string
+          maxItems: 64
+          description: Arguments passed to the image entrypoint.
+        health_path:
+          type: string
+          default: /health
+          description: Path that answers 200 once the workload is ready.
+        invoke_path:
+          type: string
+          default: /
+          description: Path an invocation body is POSTed to (e.g. /v1/chat/completions).
+        model_cache:
+          type: boolean
+          default: false
+          description: >-
+            Keep downloaded models and CUDA kernels between cold starts (mounted at /cache;
+            HF_HOME, LLAMA_CACHE and CUDA_CACHE_PATH point there).
+
+    DeployMultipartRequest:
+      type: object
+      properties:
+        name: {type: string}
+        mode:
+          type: string
+          enum: [function, container]
+          default: function
+        entry_point:
+          type: string
+          example: main:handler
+          description: Function mode, `module:function`.
+        gpu_type: {type: string, example: t4}
+        timeout_seconds: {type: integer}
+        min_instances: {type: integer}
+        max_instances: {type: integer}
+        bundle:
+          type: string
+          format: binary
+          description: Function mode, project as tar.gz.
+        environment:
+          type: string
+          description: JSON object of environment variables (string values; `ZY_*` keys are reserved).
+        image: {type: string}
+        port: {type: integer}
+        command:
+          type: string
+          description: JSON array of strings.
+        health_path: {type: string}
+        invoke_path: {type: string}
+        model_cache: {type: boolean}
+
     DeployRequest:
       type: object
       properties:
+        mode:
+          type: string
+          enum: [function, container]
+          default: function
+        environment:
+          type: object
+          additionalProperties: {type: string}
+        image: {type: string}
+        port: {type: integer}
+        command:
+          type: array
+          items: {type: string}
+        health_path: {type: string}
+        invoke_path: {type: string}
+        model_cache: {type: boolean}
         git_ref:
           type: string
           description: Commit SHA to deploy
@@ -3399,6 +3495,58 @@ components:
           type: integer
           format: int64
           description: Monthly credits included with this plan
+        grace_ends_at:
+          type: [string, "null"]
+          format: date-time
+          description: |
+            Present while a payment is overdue (`status` is `past_due`): the plan is downgraded to
+            Free at this time unless the payment method is fixed.
+        limits:
+          $ref: "#/components/schemas/PlanLimits"
+
+    PlanLimits:
+      type: object
+      description: What the caller's plan allows. Enforced by the API.
+      required:
+        - gpus
+        - max_timeout_seconds
+        - max_concurrent_invocations
+        - max_builds_per_day
+        - max_warm_instances
+        - custom_images
+        - model_cache
+        - log_retention_days
+        - requests_per_minute
+      properties:
+        gpus:
+          type: array
+          items:
+            type: string
+          description: GPU types the plan may use
+        max_timeout_seconds:
+          type: integer
+        max_concurrent_invocations:
+          type: integer
+          format: int64
+        max_builds_per_day:
+          type: integer
+          format: int64
+        max_warm_instances:
+          type: integer
+        max_functions:
+          type: [integer, "null"]
+          format: int64
+          description: Null means unlimited
+        custom_images:
+          type: boolean
+          description: Container and Dockerfile deploy modes
+        model_cache:
+          type: boolean
+        log_retention_days:
+          type: integer
+        requests_per_minute:
+          type: integer
+          format: int64
 
     WhoamiResponse:
       type: object
@@ -4068,8 +4216,18 @@ components:
           properties:
             code:
               type: string
-              description: Machine-readable error code
-              example: "function_not_found"
+              description: |
+                Machine-readable error code. Stable codes for run and deploy failures:
+                `capacity_unavailable` (no GPU free or Free paused; retry), `tier_limit` (plan does not
+                include this; upgrade), `bootstrap_failed` (code or image failed to start), `function_error`
+                (your code raised), `oom` (out of memory), `timeout`, `build_failed`, `insufficient_credits`,
+                `rate_limited`, `validation_error`, `not_found`, `unauthorized`, `forbidden`, `conflict`,
+                `payment_unavailable` (checkout could not be started; retry), `provider_error` and `internal_error`.
+              example: "tier_limit"
+            hint:
+              type: string
+              description: What to do next, when there is something useful to say
+              example: "See your plan limits in the dashboard (Billing > Plan) or upgrade."
             message:
               type: string
               description: Human-readable error description

@@ -751,6 +751,36 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: cancelAsyncJob
+      summary: Cancel an async job
+      description: |
+        Cancels an async run that has not got a GPU yet: one waiting in the queue, or waiting for
+        capacity. The reserved credit is released in full and nothing is billed. A run that is
+        already on a GPU cannot be cancelled and returns `422`, as does one that already finished.
+      tags: [Functions]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Job ID returned from the async invoke endpoint
+      responses:
+        "200":
+          description: Cancelled (`status` is `cancelled`, `cost_cents` is 0)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AsyncJobResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
 
   /v1/functions/{id}/map:
     post:

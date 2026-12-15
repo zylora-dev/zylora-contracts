@@ -2728,7 +2728,9 @@ components:
         gpu_count:
           type: integer
           minimum: 1
+          maximum: 1
           default: 1
+          description: Multi-GPU functions are not available yet; only 1 is accepted.
         runtime:
           $ref: "#/components/schemas/RuntimeEnum"
           default: python312
@@ -2738,10 +2740,16 @@ components:
         min_instances:
           type: integer
           minimum: 0
+          maximum: 10
           default: 0
+          description: |
+            Always-on (warm) instances, billed per second at the normal GPU rate.
+            Limited by plan: Free 0, Hacker 1, Team 3, Enterprise 10. Requests above
+            the caller's plan are rejected with a validation error.
         max_instances:
           type: integer
           minimum: 1
+          maximum: 100
           default: 10
         concurrency:
           type: integer
@@ -2775,9 +2783,14 @@ components:
         min_instances:
           type: integer
           minimum: 0
+          maximum: 10
+          description: |
+            Always-on (warm) instances, billed per second at the normal GPU rate.
+            Limited by plan: Free 0, Hacker 1, Team 3, Enterprise 10.
         max_instances:
           type: integer
           minimum: 1
+          maximum: 100
         concurrency:
           type: integer
           minimum: 1

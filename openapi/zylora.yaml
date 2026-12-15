@@ -4210,8 +4210,18 @@ components:
           properties:
             code:
               type: string
-              description: Machine-readable error code
-              example: "function_not_found"
+              description: |
+                Machine-readable error code. Stable codes for run and deploy failures:
+                `capacity_unavailable` (no GPU free or Free paused; retry), `tier_limit` (plan does not
+                include this; upgrade), `bootstrap_failed` (code or image failed to start), `function_error`
+                (your code raised), `oom` (out of memory), `timeout`, `build_failed`, `insufficient_credits`,
+                `rate_limited`, `validation_error`, `not_found`, `unauthorized`, `forbidden`, `conflict`,
+                `provider_error` and `internal_error`.
+              example: "tier_limit"
+            hint:
+              type: string
+              description: What to do next, when there is something useful to say
+              example: "See your plan limits in the dashboard (Billing > Plan) or upgrade."
             message:
               type: string
               description: Human-readable error description

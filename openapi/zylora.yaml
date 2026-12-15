@@ -3495,6 +3495,52 @@ components:
           type: integer
           format: int64
           description: Monthly credits included with this plan
+        limits:
+          $ref: "#/components/schemas/PlanLimits"
+
+    PlanLimits:
+      type: object
+      description: What the caller's plan allows. Enforced by the API.
+      required:
+        - gpus
+        - max_timeout_seconds
+        - max_concurrent_invocations
+        - max_builds_per_day
+        - max_warm_instances
+        - custom_images
+        - model_cache
+        - log_retention_days
+        - requests_per_minute
+      properties:
+        gpus:
+          type: array
+          items:
+            type: string
+          description: GPU types the plan may use
+        max_timeout_seconds:
+          type: integer
+        max_concurrent_invocations:
+          type: integer
+          format: int64
+        max_builds_per_day:
+          type: integer
+          format: int64
+        max_warm_instances:
+          type: integer
+        max_functions:
+          type: [integer, "null"]
+          format: int64
+          description: Null means unlimited
+        custom_images:
+          type: boolean
+          description: Container and Dockerfile deploy modes
+        model_cache:
+          type: boolean
+        log_retention_days:
+          type: integer
+        requests_per_minute:
+          type: integer
+          format: int64
 
     WhoamiResponse:
       type: object

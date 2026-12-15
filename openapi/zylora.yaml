@@ -800,11 +800,18 @@ paths:
       operationId: deployFunction
       summary: Deploy function
       description: |
-        Triggers a new deployment for a function. The engine will:
-        1. Build a container image from source
-        2. Push it to the container registry
-        3. Provision GPU instances
-        4. Route traffic once healthy
+        Triggers a new deployment for a function. `{id}` accepts the function UUID or its slug
+        (the name used by `zy deploy`); the function is created on first deploy.
+
+        Deploy modes (`mode`):
+        - `function` (default): upload your project as a `tar.gz` in the `bundle` field. No image
+          is built; the bundle runs on the shared Zylora runtime image.
+        - `container`: run a public image as-is (llama.cpp, vLLM, ...). No upload; set `image`,
+          optionally `port`, `command`, `health_path`, `invoke_path`, `model_cache`.
+        - `dockerfile`: not available yet.
+
+        Returns the deployment id; poll the deployment or subscribe to webhooks for
+        `deployment.active` / `deployment.failed`.
 
         Returns a deployment object. Poll the deployment status or subscribe to webhooks
         for `deployment.active` / `deployment.failed` events.
@@ -813,6 +820,9 @@ paths:
         - $ref: "#/components/parameters/ResourceId"
       requestBody:
         content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/DeployMultipartRequest"
           application/json:
             schema:
               $ref: "#/components/schemas/DeployRequest"
@@ -2881,9 +2891,93 @@ components:
           type: string
           format: date-time
 
+    ContainerSettings:
+      type: object
+      description: "Settings for container-mode deployments (mode = container)."
+      properties:
+        image:
+          type: string
+          example: ghcr.io/ggml-org/llama.cpp:server-cuda
+          description: >-
+            Public image reference. Allowed registries: Docker Hub, ghcr.io, quay.io, nvcr.io,
+            gcr.io, Artifact Registry (*.pkg.dev), public.ecr.aws.
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 8080
+          description: Port the image listens on.
+        command:
+          type: array
+          items:
+            type: string
+          maxItems: 64
+          description: Arguments passed to the image entrypoint.
+        health_path:
+          type: string
+          default: /health
+          description: Path that answers 200 once the workload is ready.
+        invoke_path:
+          type: string
+          default: /
+          description: Path an invocation body is POSTed to (e.g. /v1/chat/completions).
+        model_cache:
+          type: boolean
+          default: false
+          description: >-
+            Keep downloaded models and CUDA kernels between cold starts (mounted at /cache;
+            HF_HOME, LLAMA_CACHE and CUDA_CACHE_PATH point there).
+
+    DeployMultipartRequest:
+      type: object
+      properties:
+        name: {type: string}
+        mode:
+          type: string
+          enum: [function, container]
+          default: function
+        entry_point:
+          type: string
+          example: main:handler
+          description: Function mode, `module:function`.
+        gpu_type: {type: string, example: t4}
+        timeout_seconds: {type: integer}
+        min_instances: {type: integer}
+        max_instances: {type: integer}
+        bundle:
+          type: string
+          format: binary
+          description: Function mode, project as tar.gz.
+        environment:
+          type: string
+          description: JSON object of environment variables (string values; `ZY_*` keys are reserved).
+        image: {type: string}
+        port: {type: integer}
+        command:
+          type: string
+          description: JSON array of strings.
+        health_path: {type: string}
+        invoke_path: {type: string}
+        model_cache: {type: boolean}
+
     DeployRequest:
       type: object
       properties:
+        mode:
+          type: string
+          enum: [function, container]
+          default: function
+        environment:
+          type: object
+          additionalProperties: {type: string}
+        image: {type: string}
+        port: {type: integer}
+        command:
+          type: array
+          items: {type: string}
+        health_path: {type: string}
+        invoke_path: {type: string}
+        model_cache: {type: boolean}
         git_ref:
           type: string
           description: Commit SHA to deploy

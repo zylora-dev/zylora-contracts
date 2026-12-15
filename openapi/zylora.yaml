@@ -3081,6 +3081,15 @@ components:
           type: boolean
         cold_start_ms:
           type: [integer, "null"]
+        queue_position:
+          type: [integer, "null"]
+          minimum: 1
+          description: |
+            Place in the GPU queue while `status` is `queued` and the run waits for a GPU
+            (1 = next). Paid plans are served before Free. Null when not waiting for a GPU.
+        queue_time_ms:
+          type: [integer, "null"]
+          description: How long the run waited for a GPU before it started, in milliseconds
         cost_cents:
           type: [integer, "null"]
           format: int64
@@ -3133,6 +3142,15 @@ components:
           type: [object, "null"]
           additionalProperties: true
           description: Present only when status is `completed`
+        queue_position:
+          type: [integer, "null"]
+          minimum: 1
+          description: |
+            Place in the GPU queue while `status` is `queued` and the run waits for a GPU
+            (1 = next). Paid plans are served before Free. Null when not waiting for a GPU.
+        queue_time_ms:
+          type: [integer, "null"]
+          description: How long the run waited for a GPU before it started, in milliseconds
         error:
           type: [object, "null"]
           properties:

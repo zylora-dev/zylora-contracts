@@ -3495,6 +3495,12 @@ components:
           type: integer
           format: int64
           description: Monthly credits included with this plan
+        grace_ends_at:
+          type: [string, "null"]
+          format: date-time
+          description: |
+            Present while a payment is overdue (`status` is `past_due`): the plan is downgraded to
+            Free at this time unless the payment method is fixed.
         limits:
           $ref: "#/components/schemas/PlanLimits"
 

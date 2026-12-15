@@ -557,7 +557,9 @@ paths:
       summary: Invoke function (synchronous)
       description: |
         Synchronously invokes a GPU function and waits for the result.
-        The request body is passed directly to your function's handler.
+        The request body is passed directly to your function's handler. In container mode the
+        body is POSTed to the deployment's `invoke_path` and the container's JSON answer is
+        returned as `output`. `{id}` accepts the function UUID or slug.
         Maximum response wait: 5 minutes (matches `timeout_seconds` default).
       tags: [Functions]
       parameters:

@@ -209,9 +209,8 @@ paths:
     get:
       operationId: listGpuTypes
       summary: List available GPU types
-      description: Returns all GPU types with current pricing and availability.
+      description: GPU types with the price for your plan and whether one can be started now.
       tags: [System]
-      security: []
       responses:
         "200":
           description: GPU types list
@@ -227,20 +226,16 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/GpuType"
+                type: array
+                items:
+                  $ref: "#/components/schemas/GpuType"
               example:
-                data:
-                  - id: h100
-                    display_name: NVIDIA H100 SXM5 80GB
-                    vram_gb: 80
-                    price_per_second_cents: "0.0010"
-                    available: true
+                - gpu_type: l4
+                  hourly_rate_cents: 80
+                  per_second_rate: "0.0222"
+                  available: true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   # ── Auth ────────────────────────────────────────────────────────────────────
 
@@ -4558,27 +4553,20 @@ components:
 
     GpuType:
       type: object
-      required: [id, display_name, vram_gb, price_per_second_cents, available]
+      required: [gpu_type, hourly_rate_cents, per_second_rate, available]
       properties:
-        id:
+        gpu_type:
           $ref: "#/components/schemas/GpuTypeEnum"
-        display_name:
-          type: string
-          example: "NVIDIA H100 SXM5 80GB"
-        vram_gb:
+        hourly_rate_cents:
           type: integer
-          example: 80
-        price_per_second_cents:
+          format: int64
+          description: Price of one GPU for an hour on your plan, in cents
+        per_second_rate:
           type: string
           description: Price per GPU-second in fractional cents (string to avoid float precision)
-          example: "0.0010"
+          example: "0.0222"
         available:
           type: boolean
-        regions:
-          type: array
-          items:
-            type: string
-          description: Available regions
 
     LivenessResponse:
       type: object

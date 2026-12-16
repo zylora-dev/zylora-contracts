@@ -1615,6 +1615,48 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /v1/reservations/{id}/function:
+    put:
+      operationId: bindReservationFunction
+      summary: Attach a function to a reservation
+      description: >-
+        The reserved GPUs are kept running for this function and runs on them are not billed
+        again; runs beyond them are billed as usual. The function must use the reserved GPU type,
+        be deployed, and not be attached to another active reservation. Send `null` to detach.
+      tags: [Reservations]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BindReservationRequest"
+      responses:
+        "200":
+          description: Reservation with its function
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/X-RateLimit-Limit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/X-RateLimit-Remaining"
+            X-RateLimit-Reset:
+              $ref: "#/components/headers/X-RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
   /v1/models/{id}/versions:
     post:
       operationId: uploadModelVersion
@@ -3841,7 +3883,7 @@ components:
 
     Reservation:
       type: object
-      required: [id, gpu_type, count, term, status, auto_renew, price_cents_per_period, period_start, period_end, created_at]
+      required: [id, gpu_type, count, term, status, auto_renew, price_cents_per_period, period_start, period_end, created_at, function_id]
       properties:
         id:
           type: string
@@ -3860,6 +3902,10 @@ components:
           enum: [active, cancelled, ended]
         auto_renew:
           type: boolean
+        function_id:
+          type: [string, "null"]
+          format: uuid
+          description: The function the reserved GPUs run, if one is attached
         price_cents_per_period:
           type: integer
           format: int64
@@ -3891,6 +3937,14 @@ components:
         auto_renew:
           type: boolean
           default: true
+
+    BindReservationRequest:
+      type: object
+      required: [function_id]
+      properties:
+        function_id:
+          type: [string, "null"]
+          format: uuid
 
     UpdateReservationRequest:
       type: object

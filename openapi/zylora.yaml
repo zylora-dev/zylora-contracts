@@ -68,6 +68,8 @@ tags:
     description: Deployment lifecycle and traffic control
   - name: Models
     description: Model registry — upload and version weights
+  - name: Reservations
+    description: Reserve GPUs for a day, week or month (paid plans)
   - name: Billing
     description: Credits, usage, and subscription management
   - name: Secrets
@@ -1318,6 +1320,170 @@ paths:
               $ref: "#/components/headers/X-RateLimit-Remaining"
             X-RateLimit-Reset:
               $ref: "#/components/headers/X-RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/reservations:
+    get:
+      operationId: listReservations
+      summary: List reservations
+      description: Your reservations, active ones first.
+      tags: [Reservations]
+      responses:
+        "200":
+          description: Reservations
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/X-RateLimit-Limit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/X-RateLimit-Remaining"
+            X-RateLimit-Reset:
+              $ref: "#/components/headers/X-RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Reservation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createReservation
+      summary: Reserve GPUs
+      description: >-
+        Holds GPUs for you for a term and charges the first period from your credits. Hacker can
+        reserve one GPU by the day; Team can reserve more, by the week or month. Not available
+        on the Free plan, and not enabled for everyone yet.
+      tags: [Reservations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReservationRequest"
+      responses:
+        "201":
+          description: Reservation created
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/X-RateLimit-Limit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/X-RateLimit-Remaining"
+            X-RateLimit-Reset:
+              $ref: "#/components/headers/X-RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "402":
+          description: Not enough credits
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Reservations are not available yet, or the plan does not allow them
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "503":
+          description: Not enough reservable GPUs right now
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/reservations/{id}:
+    patch:
+      operationId: updateReservation
+      summary: Change a reservation
+      description: >-
+        Change the number of GPUs or turn auto-renew on or off. Adding GPUs charges the rest of
+        the current period; removing GPUs releases them at once (whole unused days of week and
+        month terms are refunded minus a 20% fee).
+      tags: [Reservations]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateReservationRequest"
+      responses:
+        "200":
+          description: Reservation updated
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/X-RateLimit-Limit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/X-RateLimit-Remaining"
+            X-RateLimit-Reset:
+              $ref: "#/components/headers/X-RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+    delete:
+      operationId: cancelReservation
+      summary: Cancel a reservation
+      description: >-
+        Releases the GPUs at once. The current day stays billed. Whole unused days of week and
+        month terms are refunded minus a 20% fee; day terms are not refunded.
+      tags: [Reservations]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "200":
+          description: Reservation cancelled
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/X-RateLimit-Limit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/X-RateLimit-Remaining"
+            X-RateLimit-Reset:
+              $ref: "#/components/headers/X-RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status, refund_cents]
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum: [cancelled]
+                  refund_cents:
+                    type: integer
+                    format: int64
+                    description: Credits returned, in cents
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -3412,6 +3578,69 @@ components:
         org_id:
           type: string
           format: uuid
+
+    Reservation:
+      type: object
+      required: [id, gpu_type, count, term, status, auto_renew, price_cents_per_period, period_start, period_end, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        gpu_type:
+          type: string
+          example: l4
+        count:
+          type: integer
+          minimum: 1
+        term:
+          type: string
+          enum: [day, week, month]
+        status:
+          type: string
+          enum: [active, cancelled, ended]
+        auto_renew:
+          type: boolean
+        price_cents_per_period:
+          type: integer
+          format: int64
+          description: Price of one full period for the current GPU count, in cents
+        period_start:
+          type: string
+          format: date-time
+        period_end:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    CreateReservationRequest:
+      type: object
+      required: [gpu_type, count, term]
+      properties:
+        gpu_type:
+          type: string
+          example: l4
+        count:
+          type: integer
+          minimum: 1
+          maximum: 32
+        term:
+          type: string
+          enum: [day, week, month]
+        auto_renew:
+          type: boolean
+          default: true
+
+    UpdateReservationRequest:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 1
+          maximum: 32
+        auto_renew:
+          type: boolean
 
     UpdateModelRequest:
       type: object

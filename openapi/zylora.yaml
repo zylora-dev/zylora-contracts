@@ -3603,25 +3603,21 @@ components:
 
     BuildLogs:
       type: object
-      required: [deployment_id, lines]
+      required: [deployment_id, status]
       properties:
         deployment_id:
           type: string
           format: uuid
-        lines:
-          type: array
-          items:
-            type: object
-            required: [timestamp, level, message]
-            properties:
-              timestamp:
-                type: string
-                format: date-time
-              level:
-                type: string
-                enum: [info, warn, error]
-              message:
-                type: string
+        status:
+          $ref: "#/components/schemas/DeploymentStatusEnum"
+        build_duration_ms:
+          type: [integer, "null"]
+          format: int64
+        logs:
+          type: [string, "null"]
+          description: Build output as text; the failure reason when no output was stored
+        failure_reason:
+          type: [string, "null"]
 
     Invocation:
       type: object

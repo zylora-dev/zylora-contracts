@@ -1811,6 +1811,35 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /v1/billing/spend-cap:
+    put:
+      operationId: setSpendCap
+      summary: Set or remove the monthly spend cap
+      description: |
+        Runs and warm capacity are refused with `spend_cap_reached` once their estimated cost
+        would take this month's spend (UTC calendar month) past the cap. Requires a signed-in
+        user; API keys are refused.
+      tags: [Billing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpendCap"
+      responses:
+        "200":
+          description: The cap now in force
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpendCap"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Called with an API key
+        "422":
+          description: Below 100 cents or above the maximum
+
   /v1/billing/credits/topup:
     post:
       operationId: topupCredits
@@ -4506,6 +4535,17 @@ components:
 
     # ── Dashboard & Analytics ─────────────────────────────────────────────────
 
+    SpendCap:
+      type: object
+      required: [monthly_cap_cents]
+      properties:
+        monthly_cap_cents:
+          type: [integer, "null"]
+          format: int64
+          minimum: 100
+          maximum: 100000000
+          description: Monthly spend cap in cents, or null for no cap
+
     DashboardShell:
       type: object
       required: [balance_cents, mtd_spend_cents, active_instances]
@@ -4871,7 +4911,7 @@ components:
                 `capacity_unavailable` (no GPU free or Free paused; retry), `tier_limit` (plan does not
                 include this; upgrade), `bootstrap_failed` (code or image failed to start), `function_error`
                 (your code raised), `oom` (out of memory), `timeout`, `build_failed`, `insufficient_credits`,
-                `rate_limited`, `validation_error`, `not_found`, `unauthorized`, `forbidden`, `conflict`,
+                `spend_cap_reached` (the account's own monthly cap), `rate_limited`, `validation_error`, `not_found`, `unauthorized`, `forbidden`, `conflict`,
                 `payment_unavailable` (checkout could not be started; retry), `provider_error` and `internal_error`.
               example: "tier_limit"
             hint:

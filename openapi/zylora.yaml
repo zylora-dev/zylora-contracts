@@ -926,7 +926,7 @@ paths:
     post:
       operationId: rollbackFunction
       summary: Rollback function
-      description: Rolls back to the previous active deployment.
+      description: Makes an earlier deployment active again; the previous one when no target is given.
       tags: [Deployments]
       parameters:
         - $ref: "#/components/parameters/ResourceId"
@@ -939,7 +939,10 @@ paths:
                 deployment_id:
                   type: string
                   format: uuid
-                  description: Target deployment ID to roll back to (defaults to previous active)
+                  description: Deployment to return to (defaults to the previous one)
+                target_version:
+                  type: integer
+                  description: Or name it by its version number
       responses:
         "200":
           description: Rollback initiated — returns the now-active deployment
@@ -955,7 +958,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Deployment"
+                type: object
+                required: [deployment_id, rolled_back_to, version]
+                properties:
+                  deployment_id: {type: string, format: uuid}
+                  rolled_back_to: {type: string, format: uuid}
+                  version: {type: integer}
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -2253,6 +2261,33 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 
   # ── Dashboard ───────────────────────────────────────────────────────────────
+
+  /v1/instances/{id}/stop:
+    post:
+      operationId: stopInstance
+      summary: Stop an instance
+      description: |
+        The instance takes no new runs and shuts down once the current ones finish. A function with
+        `min_instances` or a reservation starts a replacement.
+      tags: [Monitoring]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "202":
+          description: Stopping
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, stopping, in_flight]
+                properties:
+                  id: {type: string, format: uuid}
+                  stopping: {type: boolean}
+                  in_flight: {type: integer}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /v1/dashboard/overview:
     get:
@@ -3573,6 +3608,15 @@ components:
     DeployRequest:
       type: object
       properties:
+        gpu_type:
+          $ref: "#/components/schemas/GpuTypeEnum"
+        timeout_seconds: {type: integer}
+        min_instances: {type: integer}
+        max_instances: {type: integer}
+        example_input:
+          type: object
+          additionalProperties: true
+          description: A request the function accepts, shown to whoever calls it (at most 4 KB)
         mode:
           type: string
           enum: [function, container]
@@ -4386,6 +4430,15 @@ components:
           default: 1
         status:
           $ref: "#/components/schemas/InstanceStatusEnum"
+        function_name:
+          type: string
+        in_flight:
+          type: integer
+          description: Runs it is working on now
+        keep_reason:
+          type: string
+          enum: [running, reserved, warm, idle, stopping]
+          description: Why it is up
         region:
           type: [string, "null"]
         cost_per_second_cents:

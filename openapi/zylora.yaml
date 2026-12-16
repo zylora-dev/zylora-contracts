@@ -3278,6 +3278,9 @@ components:
           type: integer
           minimum: 1
           default: 1
+          description: |
+            Runs one instance takes at once. Applies to container deployments (images and models), up to
+            64; function-mode deployments always run one at a time.
         timeout_seconds:
           type: integer
           minimum: 1
@@ -3353,6 +3356,9 @@ components:
           minimum: 1
           maximum: 100
           default: 10
+          description: |
+            At most this many instances of the function run or start at once. When all are busy, a run
+            waits up to the plan's queue wait for a free place.
         concurrency:
           type: integer
           minimum: 1
@@ -3393,9 +3399,15 @@ components:
           type: integer
           minimum: 1
           maximum: 100
+          description: |
+            At most this many instances of the function run or start at once. When all are busy, a run
+            waits up to the plan's queue wait for a free place.
         concurrency:
           type: integer
           minimum: 1
+          description: |
+            Runs one instance takes at once. Applies to container deployments (images and models), up to
+            64; function-mode deployments always run one at a time.
         timeout_seconds:
           type: integer
           minimum: 1
@@ -3641,6 +3653,12 @@ components:
           type: boolean
         cold_start_ms:
           type: [integer, "null"]
+        provision_ms:
+          type: [integer, "null"]
+          description: Cold start, part 1 - until the GPU provider reported the machine running
+        startup_ms:
+          type: [integer, "null"]
+          description: Cold start, part 2 - from then until the server answered; image download and model loading can fall here
         queue_position:
           type: [integer, "null"]
           minimum: 1

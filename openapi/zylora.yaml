@@ -3273,6 +3273,18 @@ components:
         - created_at
         - updated_at
       properties:
+        activity:
+          type: object
+          description: Live instances and the last 24 hours. In the list and on a single function.
+          required: [instances_up, in_flight, runs_24h, errors_24h, cost_cents_24h]
+          properties:
+            instances_up: {type: integer, format: int64}
+            in_flight: {type: integer, format: int64}
+            runs_24h: {type: integer, format: int64}
+            errors_24h: {type: integer, format: int64}
+            cost_cents_24h: {type: integer, format: int64}
+            last_deployment_status:
+              type: [string, "null"]
         id:
           type: string
           format: uuid
@@ -3887,6 +3899,15 @@ components:
       type: object
       required: [id, name, created_at, updated_at]
       properties:
+        usage:
+          type: object
+          description: Versions and storage. Only in the list.
+          required: [version_count, total_size_bytes]
+          properties:
+            version_count: {type: integer, format: int64}
+            total_size_bytes: {type: integer, format: int64}
+            live_version:
+              type: [integer, "null"]
         id:
           type: string
           format: uuid

@@ -973,6 +973,30 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
 
+  /v1/functions/{id}/resources:
+    get:
+      tags: [Functions]
+      summary: GPU, CPU, memory and disk use of a function's instances
+      description: Collected every 30 seconds while an instance is up. Kept 7 days, hourly figures 90 days.
+      operationId: getFunctionResources
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+        - name: period
+          in: query
+          schema: {type: string, enum: [1h, 24h, 7d, 30d, 90d], default: 24h}
+      responses:
+        "200":
+          description: Points over the period, oldest first. Figures are percentages.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceHistory"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /v1/functions/{id}/metrics:
     get:
       operationId: getFunctionMetrics
@@ -4428,10 +4452,40 @@ components:
           format: uuid
           description: Scope to a specific function (null = user/org-wide)
 
+    ResourceHistory:
+      type: object
+      required: [period, bucket_seconds, points, samples]
+      properties:
+        period: {type: string}
+        bucket_seconds: {type: integer}
+        samples: {type: integer}
+        gpu_mem_peak: {type: [integer, "null"]}
+        hint:
+          type: [string, "null"]
+          description: Set when a GPU with less memory would fit the peak use.
+        points:
+          type: array
+          items:
+            type: object
+            required: [at]
+            properties:
+              at: {type: string, format: date-time}
+              gpu_util: {type: [integer, "null"]}
+              gpu_mem: {type: [integer, "null"]}
+              cpu: {type: [integer, "null"]}
+              mem: {type: [integer, "null"]}
+              disk: {type: [integer, "null"]}
+
     Instance:
       type: object
       required: [id, provider, function_id, deployment_id, gpu_type, status, started_at]
       properties:
+        gpu_util:
+          type: integer
+          description: GPU load in percent, if reported in the last two minutes.
+        gpu_mem:
+          type: integer
+          description: GPU memory in use, in percent.
         id:
           type: string
           format: uuid

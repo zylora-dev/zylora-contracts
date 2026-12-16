@@ -2336,8 +2336,10 @@ paths:
   /v1/monitoring/gpu-utilization:
     get:
       operationId: getGpuUtilization
-      summary: GPU utilization time-series
-      description: Returns GPU utilization percentage by GPU type over time.
+      summary: Run success rate over time
+      description: >-
+        Percentage of runs that did not fail, by GPU type over time. Despite the path and field name,
+        this is not GPU load.
       tags: [Monitoring]
       parameters:
         - name: period
@@ -2966,6 +2968,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TemplateParam"
+        example_input:
+          type: object
+          additionalProperties: true
+          description: What to send the deployed function, with the default parameters.
         blocked_reason:
           type: string
           description: Why your plan cannot deploy this template. Absent when it can.
@@ -3311,6 +3317,11 @@ components:
         updated_at:
           type: string
           format: date-time
+        example_input:
+          type: object
+          additionalProperties: true
+          description: |
+            What to send the function. Present when a single function is fetched and it is deployed.
         deleted_at:
           type: [string, "null"]
           format: date-time

@@ -3138,7 +3138,7 @@ components:
           format: uuid
         status:
           $ref: "#/components/schemas/InvocationStatusEnum"
-        result:
+        output:
           type: [object, "null"]
           additionalProperties: true
           description: Present only when status is `completed`

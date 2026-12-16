@@ -1915,6 +1915,28 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /v1/dashboard/shell:
+    get:
+      operationId: getDashboardShell
+      summary: App shell status
+      description: >-
+        Credit balance, month spend and running instance count in one small call. The dashboard
+        sidebar and top bar use it instead of three separate requests. Spend and instances may be
+        up to 10 seconds old; the balance is current.
+      tags: [Monitoring]
+      responses:
+        "200":
+          description: Shell status
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardShell"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /v1/dashboard/activity:
     get:
       operationId: getDashboardActivity
@@ -4023,6 +4045,24 @@ components:
           format: date-time
 
     # ── Dashboard & Analytics ─────────────────────────────────────────────────
+
+    DashboardShell:
+      type: object
+      required: [balance_cents, mtd_spend_cents, active_instances]
+      properties:
+        balance_cents:
+          type: integer
+          format: int64
+        monthly_cap_cents:
+          type: [integer, "null"]
+          format: int64
+          description: Monthly spend cap, or null when none is set
+        mtd_spend_cents:
+          type: integer
+          format: int64
+        active_instances:
+          type: integer
+          format: int64
 
     DashboardOverview:
       type: object

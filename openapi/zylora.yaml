@@ -1253,6 +1253,76 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+    patch:
+      operationId: updateModel
+      summary: Update model
+      description: >-
+        Renames a model or changes its details. Fields left out are unchanged; an empty string
+        clears `description`, `task` or `source`.
+      tags: [Models]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateModelRequest"
+      responses:
+        "200":
+          description: Updated model
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/X-RateLimit-Limit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/X-RateLimit-Remaining"
+            X-RateLimit-Reset:
+              $ref: "#/components/headers/X-RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Model"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Another model already uses that name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+    delete:
+      operationId: deleteModel
+      summary: Delete model
+      description: >-
+        Deletes a model and hides its versions. The name becomes available again. Version files
+        are kept in storage.
+      tags: [Models]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "204":
+          description: Model deleted
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/X-RateLimit-Limit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/X-RateLimit-Remaining"
+            X-RateLimit-Reset:
+              $ref: "#/components/headers/X-RateLimit-Reset"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /v1/models/{id}/versions:
     post:
       operationId: uploadModelVersion
@@ -3320,6 +3390,26 @@ components:
         org_id:
           type: string
           format: uuid
+
+    UpdateModelRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: "^[a-z0-9][a-z0-9._-]{0,98}[a-z0-9]$"
+        description:
+          type: string
+          maxLength: 500
+        framework:
+          $ref: "#/components/schemas/MlFrameworkEnum"
+        task:
+          type: string
+          maxLength: 100
+        source:
+          type: string
+          maxLength: 200
 
     ModelVersion:
       type: object

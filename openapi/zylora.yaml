@@ -209,9 +209,8 @@ paths:
     get:
       operationId: listGpuTypes
       summary: List available GPU types
-      description: Returns all GPU types with current pricing and availability.
+      description: GPU types with the price for your plan and whether one can be started now.
       tags: [System]
-      security: []
       responses:
         "200":
           description: GPU types list
@@ -227,20 +226,16 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                required: [data]
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: "#/components/schemas/GpuType"
+                type: array
+                items:
+                  $ref: "#/components/schemas/GpuType"
               example:
-                data:
-                  - id: h100
-                    display_name: NVIDIA H100 SXM5 80GB
-                    vram_gb: 80
-                    price_per_second_cents: "0.0010"
-                    available: true
+                - gpu_type: l4
+                  hourly_rate_cents: 80
+                  per_second_rate: "0.0222"
+                  available: true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   # ── Auth ────────────────────────────────────────────────────────────────────
 
@@ -931,7 +926,7 @@ paths:
     post:
       operationId: rollbackFunction
       summary: Rollback function
-      description: Rolls back to the previous active deployment.
+      description: Makes an earlier deployment active again; the previous one when no target is given.
       tags: [Deployments]
       parameters:
         - $ref: "#/components/parameters/ResourceId"
@@ -944,7 +939,10 @@ paths:
                 deployment_id:
                   type: string
                   format: uuid
-                  description: Target deployment ID to roll back to (defaults to previous active)
+                  description: Deployment to return to (defaults to the previous one)
+                target_version:
+                  type: integer
+                  description: Or name it by its version number
       responses:
         "200":
           description: Rollback initiated — returns the now-active deployment
@@ -960,7 +958,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Deployment"
+                type: object
+                required: [deployment_id, rolled_back_to, version]
+                properties:
+                  deployment_id: {type: string, format: uuid}
+                  rolled_back_to: {type: string, format: uuid}
+                  version: {type: integer}
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -969,6 +972,30 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+
+  /v1/functions/{id}/resources:
+    get:
+      tags: [Functions]
+      summary: GPU, CPU, memory and disk use of a function's instances
+      description: Collected every 30 seconds while an instance is up. Kept 7 days, hourly figures 90 days.
+      operationId: getFunctionResources
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+        - name: period
+          in: query
+          schema: {type: string, enum: [1h, 24h, 7d, 30d, 90d], default: 24h}
+      responses:
+        "200":
+          description: Points over the period, oldest first. Figures are percentages.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceHistory"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /v1/functions/{id}/metrics:
     get:
@@ -2259,6 +2286,33 @@ paths:
 
   # ── Dashboard ───────────────────────────────────────────────────────────────
 
+  /v1/instances/{id}/stop:
+    post:
+      operationId: stopInstance
+      summary: Stop an instance
+      description: |
+        The instance takes no new runs and shuts down once the current ones finish. A function with
+        `min_instances` or a reservation starts a replacement.
+      tags: [Monitoring]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "202":
+          description: Stopping
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, stopping, in_flight]
+                properties:
+                  id: {type: string, format: uuid}
+                  stopping: {type: boolean}
+                  in_flight: {type: integer}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /v1/dashboard/overview:
     get:
       operationId: getDashboardOverview
@@ -2336,8 +2390,10 @@ paths:
   /v1/monitoring/gpu-utilization:
     get:
       operationId: getGpuUtilization
-      summary: GPU utilization time-series
-      description: Returns GPU utilization percentage by GPU type over time.
+      summary: Run success rate over time
+      description: >-
+        Percentage of runs that did not fail, by GPU type over time. Despite the path and field name,
+        this is not GPU load.
       tags: [Monitoring]
       parameters:
         - name: period
@@ -2966,6 +3022,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TemplateParam"
+        example_input:
+          type: object
+          additionalProperties: true
+          description: What to send the deployed function, with the default parameters.
         blocked_reason:
           type: string
           description: Why your plan cannot deploy this template. Absent when it can.
@@ -3237,6 +3297,18 @@ components:
         - created_at
         - updated_at
       properties:
+        activity:
+          type: object
+          description: Live instances and the last 24 hours. In the list and on a single function.
+          required: [instances_up, in_flight, runs_24h, errors_24h, cost_cents_24h]
+          properties:
+            instances_up: {type: integer, format: int64}
+            in_flight: {type: integer, format: int64}
+            runs_24h: {type: integer, format: int64}
+            errors_24h: {type: integer, format: int64}
+            cost_cents_24h: {type: integer, format: int64}
+            last_deployment_status:
+              type: [string, "null"]
         id:
           type: string
           format: uuid
@@ -3311,6 +3383,11 @@ components:
         updated_at:
           type: string
           format: date-time
+        example_input:
+          type: object
+          additionalProperties: true
+          description: |
+            What to send the function. Present when a single function is fetched and it is deployed.
         deleted_at:
           type: [string, "null"]
           format: date-time
@@ -3567,6 +3644,15 @@ components:
     DeployRequest:
       type: object
       properties:
+        gpu_type:
+          $ref: "#/components/schemas/GpuTypeEnum"
+        timeout_seconds: {type: integer}
+        min_instances: {type: integer}
+        max_instances: {type: integer}
+        example_input:
+          type: object
+          additionalProperties: true
+          description: A request the function accepts, shown to whoever calls it (at most 4 KB)
         mode:
           type: string
           enum: [function, container]
@@ -3597,25 +3683,21 @@ components:
 
     BuildLogs:
       type: object
-      required: [deployment_id, lines]
+      required: [deployment_id, status]
       properties:
         deployment_id:
           type: string
           format: uuid
-        lines:
-          type: array
-          items:
-            type: object
-            required: [timestamp, level, message]
-            properties:
-              timestamp:
-                type: string
-                format: date-time
-              level:
-                type: string
-                enum: [info, warn, error]
-              message:
-                type: string
+        status:
+          $ref: "#/components/schemas/DeploymentStatusEnum"
+        build_duration_ms:
+          type: [integer, "null"]
+          format: int64
+        logs:
+          type: [string, "null"]
+          description: Build output as text; the failure reason when no output was stored
+        failure_reason:
+          type: [string, "null"]
 
     Invocation:
       type: object
@@ -3841,6 +3923,15 @@ components:
       type: object
       required: [id, name, created_at, updated_at]
       properties:
+        usage:
+          type: object
+          description: Versions and storage. Only in the list.
+          required: [version_count, total_size_bytes]
+          properties:
+            version_count: {type: integer, format: int64}
+            total_size_bytes: {type: integer, format: int64}
+            live_version:
+              type: [integer, "null"]
         id:
           type: string
           format: uuid
@@ -4361,10 +4452,40 @@ components:
           format: uuid
           description: Scope to a specific function (null = user/org-wide)
 
+    ResourceHistory:
+      type: object
+      required: [period, bucket_seconds, points, samples]
+      properties:
+        period: {type: string}
+        bucket_seconds: {type: integer}
+        samples: {type: integer}
+        gpu_mem_peak: {type: [integer, "null"]}
+        hint:
+          type: [string, "null"]
+          description: Set when a GPU with less memory would fit the peak use.
+        points:
+          type: array
+          items:
+            type: object
+            required: [at]
+            properties:
+              at: {type: string, format: date-time}
+              gpu_util: {type: [integer, "null"]}
+              gpu_mem: {type: [integer, "null"]}
+              cpu: {type: [integer, "null"]}
+              mem: {type: [integer, "null"]}
+              disk: {type: [integer, "null"]}
+
     Instance:
       type: object
       required: [id, provider, function_id, deployment_id, gpu_type, status, started_at]
       properties:
+        gpu_util:
+          type: integer
+          description: GPU load in percent, if reported in the last two minutes.
+        gpu_mem:
+          type: integer
+          description: GPU memory in use, in percent.
         id:
           type: string
           format: uuid
@@ -4384,6 +4505,15 @@ components:
           default: 1
         status:
           $ref: "#/components/schemas/InstanceStatusEnum"
+        function_name:
+          type: string
+        in_flight:
+          type: integer
+          description: Runs it is working on now
+        keep_reason:
+          type: string
+          enum: [running, reserved, warm, idle, stopping]
+          description: Why it is up
         region:
           type: [string, "null"]
         cost_per_second_cents:
@@ -4547,27 +4677,20 @@ components:
 
     GpuType:
       type: object
-      required: [id, display_name, vram_gb, price_per_second_cents, available]
+      required: [gpu_type, hourly_rate_cents, per_second_rate, available]
       properties:
-        id:
+        gpu_type:
           $ref: "#/components/schemas/GpuTypeEnum"
-        display_name:
-          type: string
-          example: "NVIDIA H100 SXM5 80GB"
-        vram_gb:
+        hourly_rate_cents:
           type: integer
-          example: 80
-        price_per_second_cents:
+          format: int64
+          description: Price of one GPU for an hour on your plan, in cents
+        per_second_rate:
           type: string
           description: Price per GPU-second in fractional cents (string to avoid float precision)
-          example: "0.0010"
+          example: "0.0222"
         available:
           type: boolean
-        regions:
-          type: array
-          items:
-            type: string
-          description: Available regions
 
     LivenessResponse:
       type: object

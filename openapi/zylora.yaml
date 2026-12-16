@@ -68,6 +68,8 @@ tags:
     description: Deployment lifecycle and traffic control
   - name: Models
     description: Model registry — upload and version weights
+  - name: Templates
+    description: Ready-made projects you can deploy
   - name: Reservations
     description: Reserve GPUs for a day, week or month (paid plans)
   - name: Billing
@@ -1324,6 +1326,130 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+
+  /v1/templates:
+    get:
+      operationId: listTemplates
+      summary: List templates
+      description: >-
+        The official templates, with what your plan can deploy.
+      tags: [Templates]
+      responses:
+        "200":
+          description: Templates
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/X-RateLimit-Limit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/X-RateLimit-Remaining"
+            X-RateLimit-Reset:
+              $ref: "#/components/headers/X-RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Template"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/templates/{id}:
+    get:
+      operationId: getTemplate
+      summary: Get a template
+      description: A template with its project files, placeholders unfilled.
+      tags: [Templates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Template
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/X-RateLimit-Limit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/X-RateLimit-Remaining"
+            X-RateLimit-Reset:
+              $ref: "#/components/headers/X-RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No such template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /v1/templates/{id}/deploy:
+    post:
+      operationId: deployTemplate
+      summary: Deploy a template
+      description: >-
+        Creates a new function from the template and queues its first deployment. It never
+        redeploys over an existing function.
+      tags: [Templates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeployTemplateRequest"
+      responses:
+        "202":
+          description: Deployment queued
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+            X-RateLimit-Limit:
+              $ref: "#/components/headers/X-RateLimit-Limit"
+            X-RateLimit-Remaining:
+              $ref: "#/components/headers/X-RateLimit-Remaining"
+            X-RateLimit-Reset:
+              $ref: "#/components/headers/X-RateLimit-Reset"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateDeployment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: The plan does not include this template, GPU or another function
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: No such template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: A function with that name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
 
   /v1/reservations:
     get:
@@ -2718,6 +2844,111 @@ components:
   # ── Enum Schemas (reusable) ─────────────────────────────────────────────────
 
   schemas:
+
+    TemplateParam:
+      type: object
+      required: [name, description, type, default]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [string, int]
+        default:
+          type: string
+
+    Template:
+      type: object
+      required: [id, version, title, summary, category, mode, gpu_tested, gpus, allowed_gpus, params]
+      properties:
+        id:
+          type: string
+          example: vllm
+        version:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        category:
+          type: string
+          example: llm
+        mode:
+          type: string
+          enum: [function, container, dockerfile]
+        gpu_tested:
+          type: boolean
+          description: Whether this version has been run on a real GPU.
+        gpus:
+          type: array
+          description: Supported GPU types, the recommended one first.
+          items:
+            type: string
+        allowed_gpus:
+          type: array
+          description: The supported GPU types your plan includes.
+          items:
+            type: string
+        params:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplateParam"
+        blocked_reason:
+          type: string
+          description: Why your plan cannot deploy this template. Absent when it can.
+
+    TemplateDetail:
+      allOf:
+        - $ref: "#/components/schemas/Template"
+        - type: object
+          required: [files]
+          properties:
+            files:
+              type: array
+              items:
+                type: object
+                required: [path, contents]
+                properties:
+                  path:
+                    type: string
+                  contents:
+                    type: string
+
+    DeployTemplateRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          description: Name of the new function (lowercase letters, digits and hyphens).
+          maxLength: 64
+        gpu_type:
+          type: string
+          description: Defaults to the first supported GPU your plan includes.
+        params:
+          type: object
+          additionalProperties:
+            type: string
+
+    TemplateDeployment:
+      type: object
+      required: [deployment_id, function_id, name, version, status]
+      properties:
+        deployment_id:
+          type: string
+          format: uuid
+        function_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
 
     TierEnum:
       type: string

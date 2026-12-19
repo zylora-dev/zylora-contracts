@@ -5247,6 +5247,14 @@ components:
         gpu_utilization_pct:
           type: number
           description: Average GPU utilization percentage
+        runs_hourly:
+          type: array
+          items: {type: integer, format: int64}
+          description: Runs per hour for the last 24 hours, oldest first
+        errors_hourly:
+          type: array
+          items: {type: integer, format: int64}
+          description: Failed runs per hour for the last 24 hours, oldest first
         cold_starts:
           type: integer
           description: Number of cold starts in the last hour

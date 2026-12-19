@@ -2618,6 +2618,58 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  # ── Referrals ────────────────────────────────────────────────────────────────
+
+  /v1/referrals:
+    get:
+      operationId: getReferrals
+      summary: Your referral code and what it has earned
+      description: Creates the code on first use. Dashboard sessions only.
+      tags: [Billing]
+      responses:
+        "200":
+          description: Referral overview
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferralOverview"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Referrals are managed from the dashboard, not with an API key
+
+  /v1/referrals/claim:
+    post:
+      operationId: claimReferral
+      summary: Say which referral code this account signed up with
+      description: |
+        Allowed once per account, within 14 days of signing up, and never with your own code.
+        Every refusal returns the same message so codes cannot be probed.
+      tags: [Billing]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  example: "K7P2QX9M"
+      responses:
+        "204":
+          description: Recorded
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Referrals are managed from the dashboard, not with an API key
+
   # ── Notifications ────────────────────────────────────────────────────────────
 
   /v1/notifications/channels:
@@ -4658,6 +4710,64 @@ components:
           format: date-time
         updated_at:
           type: string
+          format: date-time
+
+    ReferralOverview:
+      type: object
+      required: [code, reward_cents, min_topup_cents, hold_days, yearly_cap, rewarded_this_year, earned_cents, signed_up, referrals]
+      properties:
+        code:
+          type: string
+        reward_cents:
+          type: integer
+          format: int64
+          description: Credit each side receives, in cents.
+        min_topup_cents:
+          type: integer
+          format: int64
+          description: Smallest single purchase by the friend that qualifies.
+        hold_days:
+          type: integer
+          description: Days between the qualifying purchase and the reward.
+        yearly_cap:
+          type: integer
+          format: int64
+        rewarded_this_year:
+          type: integer
+          format: int64
+        earned_cents:
+          type: integer
+          format: int64
+        signed_up:
+          type: integer
+          format: int64
+        referrals:
+          type: array
+          items:
+            $ref: "#/components/schemas/Referral"
+
+    Referral:
+      type: object
+      required: [id, status, who, reward_cents, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, held, rewarded, rejected]
+        who:
+          type: string
+          description: The friend's email with most of it hidden.
+          example: "a***@example.com"
+        reward_cents:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        rewarded_at:
+          type: [string, "null"]
           format: date-time
 
     RegistryCredential:

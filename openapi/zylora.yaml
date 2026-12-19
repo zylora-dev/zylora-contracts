@@ -3110,6 +3110,26 @@ components:
           enum: [string, int]
         default:
           type: string
+        options:
+          type: array
+          description: Curated choices to offer in a list. Any other value is still accepted.
+          items:
+            $ref: "#/components/schemas/TemplateParamOption"
+
+    TemplateParamOption:
+      type: object
+      required: [value, label, note, min_vram_gb]
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+        note:
+          type: string
+          description: One line on size, fit or caveats.
+        min_vram_gb:
+          type: integer
+          description: Smallest GPU memory that runs it, in GB. 0 when unknown.
 
     Template:
       type: object

@@ -1116,6 +1116,17 @@ paths:
           schema:
             $ref: "#/components/schemas/InvocationStatusEnum"
           description: Filter by invocation status
+        - name: gpu_type
+          in: query
+          schema:
+            $ref: "#/components/schemas/GpuTypeEnum"
+          description: Only runs that used this GPU type
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+          description: Case-insensitive text matched against the run ID and the error message
       responses:
         "200":
           description: Invocation logs

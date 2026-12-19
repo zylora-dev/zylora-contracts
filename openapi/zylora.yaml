@@ -2265,6 +2265,110 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /v1/registry-credentials:
+    post:
+      operationId: createRegistryCredential
+      summary: Save a private registry login
+      description: |
+        Stores a login for a private container registry (GHCR, Docker Hub, ECR, ...). The login is checked
+        against the registry first, then encrypted (AES-256-GCM). The secret is **never** returned.
+        Use a read-only token. Paid plans only.
+      tags: [Secrets]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRegistryCredentialRequest"
+      responses:
+        "201":
+          description: Credential saved (secret not returned)
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistryCredential"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+    get:
+      operationId: listRegistryCredentials
+      summary: List registry logins
+      description: Names, hosts and usernames only. Secrets are **never** returned.
+      tags: [Secrets]
+      responses:
+        "200":
+          description: Registry logins
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RegistryCredential"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/registry-credentials/{id}:
+    put:
+      operationId: rotateRegistryCredential
+      summary: Replace the secret of a registry login
+      description: The new login is checked against the registry before it replaces the old one.
+      tags: [Secrets]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RotateRegistryCredentialRequest"
+      responses:
+        "200":
+          description: Credential updated
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistryCredential"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteRegistryCredential
+      summary: Delete a registry login
+      description: Deletes the login and wipes the stored secret.
+      tags: [Secrets]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "204":
+          description: Credential deleted
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   # ── Monitoring ──────────────────────────────────────────────────────────────
 
   /v1/instances:
@@ -4535,6 +4639,66 @@ components:
         updated_at:
           type: string
           format: date-time
+
+    RegistryCredential:
+      type: object
+      required: [id, name, registry_host, username, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "my-ghcr"
+        registry_host:
+          type: string
+          example: "ghcr.io"
+        username:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        last_verified_at:
+          type: [string, "null"]
+          format: date-time
+        last_used_at:
+          type: [string, "null"]
+          format: date-time
+
+    CreateRegistryCredentialRequest:
+      type: object
+      required: [name, registry_host, username, secret]
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z0-9._-]{1,64}$"
+        registry_host:
+          type: string
+          example: "ghcr.io"
+          description: Public registry host name. Private and loopback addresses are refused.
+        username:
+          type: string
+          maxLength: 256
+        secret:
+          type: string
+          maxLength: 4096
+          writeOnly: true
+          description: Read-only access token or password. Never returned.
+
+    RotateRegistryCredentialRequest:
+      type: object
+      required: [secret]
+      properties:
+        username:
+          type: string
+          maxLength: 256
+        secret:
+          type: string
+          maxLength: 4096
+          writeOnly: true
 
     CreateSecretRequest:
       type: object

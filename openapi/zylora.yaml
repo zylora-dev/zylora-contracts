@@ -1000,6 +1000,67 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /v1/functions/{id}/region:
+    get:
+      operationId: getFunctionRegion
+      summary: Where this function runs
+      tags: [Functions]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "200":
+          description: Region settings
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FunctionRegion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: setFunctionRegion
+      summary: Choose where this function runs
+      description: |
+        Needs a paid plan or purchased credit; anyone can set `auto`. With `prefer` the region
+        is tried first and other places are used when it has no capacity. With `only` the
+        function never runs outside the region, and a run fails with 503 when it has no capacity.
+      tags: [Functions]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [region]
+              properties:
+                region:
+                  type: string
+                  enum: [auto, us, eu, asia]
+                region_mode:
+                  type: string
+                  enum: [prefer, only]
+                  description: Keeps the current mode when omitted.
+      responses:
+        "200":
+          description: Region updated
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FunctionRegion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /v1/functions/{id}/metrics:
     get:
       operationId: getFunctionMetrics
@@ -3839,6 +3900,7 @@ components:
         health_path: {type: string}
         invoke_path: {type: string}
         model_cache: {type: boolean}
+        registry_credential: {type: string, description: "Name of a saved registry login, for a private image."}
         dockerfile: {type: string, description: "Dockerfile mode, path inside the project."}
         model: {type: string, description: "`name` or `name:v2`; empty removes it."}
 
@@ -3872,6 +3934,7 @@ components:
         health_path: {type: string}
         invoke_path: {type: string}
         model_cache: {type: boolean}
+        registry_credential: {type: string, description: "Name of a saved registry login, for a private image."}
         git_ref:
           type: string
           description: Commit SHA to deploy
@@ -4711,6 +4774,20 @@ components:
         updated_at:
           type: string
           format: date-time
+
+    FunctionRegion:
+      type: object
+      required: [region, region_mode, can_choose]
+      properties:
+        region:
+          type: string
+          enum: [auto, us, eu, asia]
+        region_mode:
+          type: string
+          enum: [prefer, only]
+        can_choose:
+          type: boolean
+          description: Whether this account may pick a region (paid plan or purchased credit).
 
     ReferralOverview:
       type: object

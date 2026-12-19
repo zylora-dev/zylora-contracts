@@ -3900,6 +3900,7 @@ components:
         health_path: {type: string}
         invoke_path: {type: string}
         model_cache: {type: boolean}
+        registry_credential: {type: string, description: "Name of a saved registry login, for a private image."}
         dockerfile: {type: string, description: "Dockerfile mode, path inside the project."}
         model: {type: string, description: "`name` or `name:v2`; empty removes it."}
 
@@ -3933,6 +3934,7 @@ components:
         health_path: {type: string}
         invoke_path: {type: string}
         model_cache: {type: boolean}
+        registry_credential: {type: string, description: "Name of a saved registry login, for a private image."}
         git_ref:
           type: string
           description: Commit SHA to deploy

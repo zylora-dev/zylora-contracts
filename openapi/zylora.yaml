@@ -417,11 +417,20 @@ paths:
     get:
       operationId: listFunctions
       summary: List functions
-      description: Returns paginated list of functions for the authenticated user/org.
+      description: |
+        Returns functions for the authenticated user/org, newest first. Pages follow `cursor`
+        (pass the previous response's `pagination.next_cursor`); `page` is not used.
       tags: [Functions]
       parameters:
         - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/PerPage"
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+          description: Case-insensitive text matched against the function name and slug
         - name: org_id
           in: query
           schema:
@@ -5450,6 +5459,10 @@ components:
           type: integer
         has_more:
           type: boolean
+        next_cursor:
+          type: [string, "null"]
+          format: uuid
+          description: Present on endpoints that page by cursor; pass it as `cursor` for the next page
 
     CursorPagination:
       type: object

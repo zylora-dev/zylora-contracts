@@ -234,6 +234,7 @@ paths:
                   hourly_rate_cents: 80
                   per_second_rate: "0.0222"
                   available: true
+                  regions: [us, eu]
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -5186,6 +5187,12 @@ components:
           example: "0.0222"
         available:
           type: boolean
+        regions:
+          type: array
+          description: Regions where this GPU can be started right now. Empty when none has capacity.
+          items:
+            type: string
+            enum: [us, eu, asia]
 
     LivenessResponse:
       type: object

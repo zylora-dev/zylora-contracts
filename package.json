@@ -1,7 +1,7 @@
 {
   "name": "@zylora/contracts",
   "version": "1.0.0",
-  "description": "Zylora API contracts — OpenAPI spec, JSON schemas, and generated client types",
+  "description": "Zylora API contracts - OpenAPI spec, JSON schemas, and generated client types",
   "private": true,
   "scripts": {
     "generate": "pnpm generate:ts && pnpm generate:ts:sdk && pnpm generate:python",

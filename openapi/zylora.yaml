@@ -5189,7 +5189,7 @@ components:
           type: boolean
         regions:
           type: array
-          description: Regions where this GPU can be started right now. Empty when none has capacity.
+          description: Regions where a provider can place this GPU. This is placement, not live stock; a GPU can still be briefly out of capacity in a region listed here. Empty when no provider offers it.
           items:
             type: string
             enum: [us, eu, asia]

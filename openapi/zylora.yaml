@@ -4,7 +4,7 @@ info:
   title: Zylora API
   version: "1.0.0"
   description: |
-    Zylora is a serverless GPU runtime platform. Deploy Python functions on GPUs in seconds —
+    Zylora is a serverless GPU runtime platform. Deploy Python functions on GPUs in seconds -
     no CUDA setup, no instance management, no DevOps.
 
     ## Authentication
@@ -31,9 +31,9 @@ info:
     ## Rate Limiting
 
     Every response includes rate limit headers:
-    - `X-RateLimit-Limit` — requests allowed per minute
-    - `X-RateLimit-Remaining` — requests remaining
-    - `X-RateLimit-Reset` — Unix timestamp when the window resets
+    - `X-RateLimit-Limit` - requests allowed per minute
+    - `X-RateLimit-Remaining` - requests remaining
+    - `X-RateLimit-Reset` - Unix timestamp when the window resets
 
     ## Pagination
 
@@ -67,7 +67,7 @@ tags:
   - name: Deployments
     description: Deployment lifecycle and traffic control
   - name: Models
-    description: Model registry — upload and version weights
+    description: Model registry - upload and version weights
   - name: Templates
     description: Ready-made projects you can deploy
   - name: Reservations
@@ -280,7 +280,7 @@ paths:
       summary: Create API key
       description: |
         Creates a new API key. The full key value is returned **only once** at creation time.
-        Store it immediately — it cannot be retrieved again. Only a prefix and hash are stored.
+        Store it immediately - it cannot be retrieved again. Only a prefix and hash are stored.
       tags: [Auth]
       requestBody:
         required: true
@@ -296,7 +296,7 @@ paths:
               expires_at: "2027-01-01T00:00:00Z"
       responses:
         "201":
-          description: API key created — includes full key value (shown once only)
+          description: API key created - includes full key value (shown once only)
           headers:
             X-Request-Id:
               $ref: "#/components/headers/X-Request-Id"
@@ -375,7 +375,7 @@ paths:
     post:
       operationId: createFunction
       summary: Create function
-      description: Creates a new GPU function definition. Triggers no deployment — use `/deploy` for that.
+      description: Creates a new GPU function definition. Triggers no deployment - use `/deploy` for that.
       tags: [Functions]
       requestBody:
         required: true
@@ -742,7 +742,7 @@ paths:
           description: Job ID returned from the async invoke endpoint
       responses:
         "200":
-          description: Job result (check `status` field — may still be `queued` or `running`)
+          description: Job result (check `status` field - may still be `queued` or `running`)
           headers:
             X-Request-Id:
               $ref: "#/components/headers/X-Request-Id"
@@ -958,7 +958,7 @@ paths:
                   description: Or name it by its version number
       responses:
         "200":
-          description: Rollback initiated — returns the now-active deployment
+          description: Rollback initiated - returns the now-active deployment
           headers:
             X-Request-Id:
               $ref: "#/components/headers/X-Request-Id"
@@ -2524,7 +2524,7 @@ paths:
     get:
       operationId: getDashboardOverview
       summary: Dashboard overview stats
-      description: Aggregated snapshot for the dashboard overview page — RPM, latency, GPU util, errors, active instances, MTD spend.
+      description: Aggregated snapshot for the dashboard overview page - RPM, latency, GPU util, errors, active instances, MTD spend.
       tags: [Monitoring]
       responses:
         "200":
@@ -2935,7 +2935,7 @@ paths:
         - `X-Zylora-Event`: Event type (e.g., `deployment.active`)
         - `X-Zylora-Delivery-Id`: UUID v7 for idempotency
 
-        The webhook secret is returned **once** at creation — store it securely.
+        The webhook secret is returned **once** at creation - store it securely.
       tags: [Webhooks]
       requestBody:
         required: true
@@ -2951,7 +2951,7 @@ paths:
                 - credits.low
       responses:
         "201":
-          description: Webhook created — includes secret (shown once)
+          description: Webhook created - includes secret (shown once)
           headers:
             X-Request-Id:
               $ref: "#/components/headers/X-Request-Id"
@@ -3534,7 +3534,7 @@ components:
           properties:
             key:
               type: string
-              description: Full API key value — shown ONCE. Store immediately.
+              description: Full API key value - shown ONCE. Store immediately.
               example: "zy_live_abcdefghijklmnopqrstuvwxyz0123456789"
 
     CreateApiKeyRequest:
@@ -4942,7 +4942,7 @@ components:
           type: string
           minLength: 1
           maxLength: 65536
-          description: Secret value — encrypted before storage, never returned
+          description: Secret value - encrypted before storage, never returned
         function_id:
           type: [string, "null"]
           format: uuid
@@ -5140,7 +5140,7 @@ components:
             secret:
               type: string
               description: |
-                HMAC signing secret — shown ONCE, store securely.
+                HMAC signing secret - shown ONCE, store securely.
                 Use it to verify `X-Zylora-Signature` on incoming deliveries.
 
     CreateWebhookRequest:
@@ -5634,13 +5634,13 @@ components:
             request_id:
               type: string
               format: uuid
-              description: UUID v7 — include in support requests
+              description: UUID v7 - include in support requests
 
   # ── Reusable Responses ──────────────────────────────────────────────────────
 
   responses:
     BadRequest:
-      description: Bad request — malformed JSON or invalid parameters
+      description: Bad request - malformed JSON or invalid parameters
       content:
         application/json:
           schema:
@@ -5700,7 +5700,7 @@ components:
               request_id: "01hw3abc-0000-7000-0000-000000000005"
 
     UnprocessableEntity:
-      description: Validation error — request body is syntactically valid but semantically incorrect
+      description: Validation error - request body is syntactically valid but semantically incorrect
       content:
         application/json:
           schema:
@@ -5755,7 +5755,7 @@ components:
               request_id: "01hw3abc-0000-7000-0000-000000000009"
 
     ServiceUnavailable:
-      description: No GPU instances available — all providers at capacity
+      description: No GPU instances available - all providers at capacity
       content:
         application/json:
           schema:
@@ -5767,7 +5767,7 @@ components:
               request_id: "01hw3abc-0000-7000-0000-000000000010"
 
 # ─────────────────────────────────────────────────────────────────────────────
-# WEBHOOK PAYLOADS (informational — not part of the request/response cycle)
+# WEBHOOK PAYLOADS (informational - not part of the request/response cycle)
 # These schemas describe the POST body Zylora sends to user webhook endpoints.
 # ─────────────────────────────────────────────────────────────────────────────
 

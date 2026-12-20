@@ -20,7 +20,7 @@
         },
         "org": {
           "type": "string",
-          "description": "Organization slug (optional — omit for personal projects)"
+          "description": "Organization slug (optional - omit for personal projects)"
         }
       }
     },

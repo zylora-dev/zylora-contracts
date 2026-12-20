@@ -234,6 +234,7 @@ paths:
                   hourly_rate_cents: 80
                   per_second_rate: "0.0222"
                   available: true
+                  regions: [us, eu]
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -417,11 +418,20 @@ paths:
     get:
       operationId: listFunctions
       summary: List functions
-      description: Returns paginated list of functions for the authenticated user/org.
+      description: |
+        Returns functions for the authenticated user/org, newest first. Pages follow `cursor`
+        (pass the previous response's `pagination.next_cursor`); `page` is not used.
       tags: [Functions]
       parameters:
         - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/PerPage"
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+          description: Case-insensitive text matched against the function name and slug
         - name: org_id
           in: query
           schema:
@@ -1116,6 +1126,17 @@ paths:
           schema:
             $ref: "#/components/schemas/InvocationStatusEnum"
           description: Filter by invocation status
+        - name: gpu_type
+          in: query
+          schema:
+            $ref: "#/components/schemas/GpuTypeEnum"
+          description: Only runs that used this GPU type
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+          description: Case-insensitive text matched against the run ID and the error message
       responses:
         "200":
           description: Invocation logs
@@ -5166,6 +5187,12 @@ components:
           example: "0.0222"
         available:
           type: boolean
+        regions:
+          type: array
+          description: Regions where a provider can place this GPU. This is placement, not live stock; a GPU can still be briefly out of capacity in a region listed here. Empty when no provider offers it.
+          items:
+            type: string
+            enum: [us, eu, asia]
 
     LivenessResponse:
       type: object
@@ -5439,6 +5466,10 @@ components:
           type: integer
         has_more:
           type: boolean
+        next_cursor:
+          type: [string, "null"]
+          format: uuid
+          description: Present on endpoints that page by cursor; pass it as `cursor` for the next page
 
     CursorPagination:
       type: object

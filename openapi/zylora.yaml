@@ -2723,6 +2723,28 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /v1/billing/verification:
+    post:
+      operationId: startPaymentVerification
+      summary: Verify a card or UPI for free GPU use
+      description: Opens a hosted checkout that saves a payment method without charging it. Dashboard sessions only.
+      tags: [Billing]
+      responses:
+        "200":
+          description: The checkout to send the user to, or null when no verification is needed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checkout_url]
+                properties:
+                  checkout_url:
+                    type: [string, "null"]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Sent with an API key, or the account is suspended
+
   /v1/account/appeal:
     post:
       operationId: appealSuspension
@@ -3283,11 +3305,14 @@ components:
   schemas:
     AccountStatus:
       type: object
-      required: [state, can_appeal]
+      required: [state, can_appeal, verification_required]
       properties:
         state:
           type: string
           enum: [active, suspended, appeal_pending, upheld]
+        verification_required:
+          type: boolean
+          description: Free GPU use waits for a saved card or UPI.
         reason:
           type: [string, "null"]
         suspended_at:

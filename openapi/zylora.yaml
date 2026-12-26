@@ -2702,6 +2702,57 @@ paths:
 
   # ── Referrals ────────────────────────────────────────────────────────────────
 
+  /v1/account/status:
+    get:
+      operationId: getAccountStatus
+      summary: Whether your account is active, and why not
+      description: >-
+        A suspended account can still call this from the dashboard. While suspended, every API key
+        request and every other write answers 403 with code `account_suspended`.
+      tags: [Auth]
+      responses:
+        "200":
+          description: Account standing
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/account/appeal:
+    post:
+      operationId: appealSuspension
+      summary: Appeal a suspension
+      description: One appeal per suspension. Dashboard sessions only.
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                  minLength: 20
+                  maxLength: 4000
+      responses:
+        "202":
+          description: Appeal received
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Sent with an API key
+        "409":
+          description: Not suspended, or already appealed
+        "422":
+          description: The message is too short or too long
+
   /v1/referrals:
     get:
       operationId: getReferrals
@@ -3230,6 +3281,35 @@ components:
   # ── Enum Schemas (reusable) ─────────────────────────────────────────────────
 
   schemas:
+    AccountStatus:
+      type: object
+      required: [state, can_appeal]
+      properties:
+        state:
+          type: string
+          enum: [active, suspended, appeal_pending, upheld]
+        reason:
+          type: [string, "null"]
+        suspended_at:
+          type: [string, "null"]
+          format: date-time
+        can_appeal:
+          type: boolean
+        appeal:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [message, state, created_at]
+              properties:
+                message:
+                  type: string
+                state:
+                  type: string
+                  enum: [pending, accepted, rejected]
+                created_at:
+                  type: string
+                  format: date-time
+
 
     TemplateParam:
       type: object

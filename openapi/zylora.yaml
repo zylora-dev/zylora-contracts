@@ -3305,7 +3305,7 @@ components:
   schemas:
     AccountStatus:
       type: object
-      required: [state, can_appeal, verification_required]
+      required: [state, can_appeal, verification_required, pending_credit_cents]
       properties:
         state:
           type: string
@@ -3313,6 +3313,10 @@ components:
         verification_required:
           type: boolean
           description: Free GPU use waits for a saved card or UPI.
+        pending_credit_cents:
+          type: integer
+          format: int64
+          description: Free credit that verifying a card or UPI would add.
         reason:
           type: [string, "null"]
         suspended_at:

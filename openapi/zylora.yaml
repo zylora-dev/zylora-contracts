@@ -1109,6 +1109,40 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /v1/account/result-settings:
+    get:
+      operationId: getAccountResultSettings
+      summary: Whether results are saved for this account
+      tags: [Functions]
+      responses:
+        "200":
+          description: The setting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      operationId: setAccountResultSettings
+      summary: Turn result saving on or off for every function
+      tags: [Functions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResultSettings"
+      responses:
+        "200":
+          description: The setting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /v1/functions/{id}/runs/{run_id}:
     get:
       operationId: getRun

@@ -1109,6 +1109,97 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /v1/functions/{id}/runs/{run_id}:
+    get:
+      operationId: getRun
+      summary: Get a run and its saved result
+      description: >-
+        One run with what it returned and printed. Results are kept 7 days on Free and 30 days on
+        paid plans.
+      tags: [Monitoring]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+        - name: run_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/functions/{id}/runs/{run_id}/result:
+    delete:
+      operationId: deleteRunResult
+      summary: Delete a saved result
+      tags: [Monitoring]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+        - name: run_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/functions/{id}/result-settings:
+    get:
+      operationId: getResultSettings
+      summary: Whether this function's results are saved
+      tags: [Functions]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      responses:
+        "200":
+          description: The setting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: setResultSettings
+      summary: Turn result saving on or off
+      tags: [Functions]
+      parameters:
+        - $ref: "#/components/parameters/ResourceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResultSettings"
+      responses:
+        "200":
+          description: The setting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /v1/functions/{id}/logs:
     get:
       operationId: getFunctionLogs
@@ -5645,6 +5736,48 @@ components:
             $ref: "#/components/schemas/ModelVersion"
         pagination:
           $ref: "#/components/schemas/OffsetPagination"
+
+    RunDetail:
+      type: object
+      required: [id, status, created_at, output_state]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/InvocationStatusEnum"
+        created_at:
+          type: string
+          format: date-time
+        duration_ms:
+          type: [integer, "null"]
+          format: int64
+        cost_cents:
+          type: [integer, "null"]
+          format: int64
+        error_message:
+          type: [string, "null"]
+        output:
+          description: What the function returned, when output_state is saved
+        logs:
+          type: [string, "null"]
+          description: What the function printed
+        output_state:
+          type: string
+          enum: [saved, too_large, "off", deleted, expired, none]
+        output_size_bytes:
+          type: [integer, "null"]
+          format: int64
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+
+    ResultSettings:
+      type: object
+      required: [save_results]
+      properties:
+        save_results:
+          type: boolean
 
     PaginatedInvocations:
       type: object

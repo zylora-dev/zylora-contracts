@@ -4140,6 +4140,14 @@ components:
         timeout_seconds: {type: integer}
         min_instances: {type: integer}
         max_instances: {type: integer}
+        concurrency: {type: integer, description: "Runs one instance takes at once (container and Dockerfile modes)."}
+        runtime: {type: string, example: python312}
+        secrets:
+          type: string
+          description: |
+            JSON array of secret names the deployment reads. Left out, a `function` or `dockerfile`
+            deployment reads all of the account's and the function's secrets, and a `container`
+            deployment reads none.
         bundle:
           type: string
           format: binary
@@ -4167,6 +4175,11 @@ components:
         timeout_seconds: {type: integer}
         min_instances: {type: integer}
         max_instances: {type: integer}
+        concurrency: {type: integer}
+        secrets:
+          type: array
+          items: {type: string}
+          description: Left out on a redeploy, the previous deployment's list is kept.
         example_input:
           type: object
           additionalProperties: true

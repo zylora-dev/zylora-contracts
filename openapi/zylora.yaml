@@ -82,6 +82,8 @@ tags:
     description: Alert channels (Slack, Discord, email, webhook)
   - name: Webhooks
     description: Outbound event webhooks to your own endpoints
+  - name: Publish
+    description: Zylora Publish - the creator waitlist and invitations
   - name: System
     description: Health checks and infrastructure visibility
 
@@ -2950,6 +2952,102 @@ paths:
         "403":
           description: Referrals are managed from the dashboard, not with an API key
 
+  # ── Publish ──────────────────────────────────────────────────────────────────
+
+  /v1/publish/status:
+    get:
+      operationId: getPublishStatus
+      summary: The rollout mode of Zylora Publish
+      description: Public. The website uses it to decide what to show.
+      tags: [Publish]
+      security: []
+      responses:
+        "200":
+          description: The current mode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishStatus"
+
+  /v1/publish/waitlist:
+    post:
+      operationId: joinPublishWaitlist
+      summary: Ask to be invited as a creator
+      description: |
+        Public. A new and a repeated application get the same answer, so the form tells nobody who applied.
+      tags: [Publish]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WaitlistApplication"
+      responses:
+        "202":
+          description: Received
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [received]
+                properties:
+                  received:
+                    type: boolean
+        "404":
+          description: The waitlist is closed
+        "422":
+          description: A field is missing, too short or not valid
+        "429":
+          description: Too many applications
+
+  /v1/publish/access:
+    get:
+      operationId: getPublishAccess
+      summary: Whether your account may publish
+      tags: [Publish]
+      responses:
+        "200":
+          description: Your standing in the current mode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishAccess"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/publish/invites/accept:
+    post:
+      operationId: acceptPublishInvite
+      summary: Accept an invitation to publish
+      description: |
+        Dashboard sessions only. A link works once, expires, and can be withdrawn.
+      tags: [Publish]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invite, signature]
+              properties:
+                invite:
+                  type: string
+                  format: uuid
+                signature:
+                  type: string
+      responses:
+        "200":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishAccess"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: The invitation is not valid any more, or the request was sent with an API key
+
   # ── Notifications ────────────────────────────────────────────────────────────
 
   /v1/notifications/channels:
@@ -3428,6 +3526,66 @@ components:
   # ── Enum Schemas (reusable) ─────────────────────────────────────────────────
 
   schemas:
+    PublishStatus:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: ["off", "waitlist", "invite", "open"]
+
+    PublishAccess:
+      type: object
+      required: [mode, can_publish, invited]
+      properties:
+        mode:
+          type: string
+          enum: ["off", "waitlist", "invite", "open"]
+        can_publish:
+          type: boolean
+        invited:
+          type: boolean
+
+    WaitlistApplication:
+      type: object
+      required: [email, name, country, idea]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        country:
+          type: string
+          minLength: 2
+          maxLength: 60
+        idea:
+          type: string
+          minLength: 20
+          maxLength: 2000
+        model:
+          type: string
+          maxLength: 200
+        licence:
+          type: string
+          maxLength: 100
+        gpu_type:
+          type: string
+          maxLength: 40
+        monthly_calls:
+          type: integer
+          format: int64
+          minimum: 0
+        price_note:
+          type: string
+          maxLength: 200
+        link:
+          type: string
+          maxLength: 300
+
     AccountStatus:
       type: object
       required: [state, can_appeal, verification_required, pending_credit_cents]

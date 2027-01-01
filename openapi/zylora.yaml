@@ -3354,6 +3354,24 @@ paths:
         "404":
           description: Not found, or closed in the current mode
 
+  /v1/publish/review/payouts/{number}:
+    get:
+      operationId: reviewPayout
+      summary: Where a requested payout is to be sent (founder only)
+      tags: [Publish]
+      parameters:
+        - { name: number, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PayoutReview" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found, or closed in the current mode
+
   /v1/catalogue:
     get:
       operationId: searchCatalogue
@@ -3392,6 +3410,8 @@ paths:
               schema: { $ref: "#/components/schemas/Listing" }
         "404":
           description: Not found, or closed in the current mode
+        "410":
+          description: The listing was public and has been removed
 
   /v1/catalogue/{creator}/{name}/openapi.json:
     get:
@@ -4228,6 +4248,16 @@ components:
         ifsc: { type: [string, "null"] }
         swift: { type: [string, "null"] }
         account_number: { type: string }
+
+    PayoutReview:
+      type: object
+      required: [number, state, amount_cents, international, bank]
+      properties:
+        number: { type: integer, format: int64 }
+        state: { type: string }
+        amount_cents: { type: integer, format: int64 }
+        international: { type: boolean }
+        bank: { $ref: "#/components/schemas/PayoutBankAccount" }
 
     VerificationReview:
       type: object

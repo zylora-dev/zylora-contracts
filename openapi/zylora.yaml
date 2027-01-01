@@ -3048,6 +3048,528 @@ paths:
         "403":
           description: The invitation is not valid any more, or the request was sent with an API key
 
+  # ── Publish: listings, calls and money ───────────────────────────────────────
+
+  /v1/publish/profile:
+    get:
+      operationId: getCreatorProfile
+      summary: Your public creator profile
+      tags: [Publish]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { anyOf: [ { $ref: "#/components/schemas/CreatorProfile" }, { type: "null" } ] }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      operationId: saveCreatorProfile
+      summary: Create or change your creator profile
+      tags: [Publish]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatorProfile" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatorProfile" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not allowed
+        "422":
+          description: A field is not valid
+
+  /v1/publish/listings:
+    get:
+      operationId: listMyListings
+      summary: Your listings with 30 days of counts
+      tags: [Publish]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MyListings" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: publishListing
+      summary: Publish a deployed function as a listing
+      tags: [Publish]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PublishListingRequest" }
+      responses:
+        "202":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ListingSubmitted" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not allowed
+        "422":
+          description: A field is not valid
+        "429":
+          description: Too many requests
+
+  /v1/publish/listings/{name}:
+    delete:
+      operationId: withdrawListing
+      summary: Take a listing down, or delete it
+      tags: [Publish]
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: delete, in: query, required: false, schema: { type: boolean } }
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found, or closed in the current mode
+
+  /v1/publish/listings/{name}/warm:
+    put:
+      operationId: setListingWarmPlan
+      summary: Choose how long the GPU of a listing stays running
+      tags: [Publish]
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WarmPlanRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WarmPlan" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "402":
+          description: Not enough credit or over a spending cap
+        "403":
+          description: Not allowed
+        "404":
+          description: Not found, or closed in the current mode
+        "422":
+          description: A field is not valid
+        "503":
+          description: No warm slot is free
+
+  /v1/publish/listings/{name}/appeal:
+    post:
+      operationId: appealListingSuspension
+      summary: Ask for a suspended listing to be looked at again
+      tags: [Publish]
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [text], properties: { text: { type: string } } }
+      responses:
+        "202":
+          description: Done
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found, or closed in the current mode
+        "422":
+          description: A field is not valid
+
+  /v1/publish/reports/{creator}/{name}:
+    post:
+      operationId: reportListing
+      summary: Report a listing
+      tags: [Publish]
+      parameters:
+        - { name: creator, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string } } }
+      responses:
+        "202":
+          description: Done
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found, or closed in the current mode
+        "422":
+          description: A field is not valid
+
+  /v1/publish/earnings:
+    get:
+      operationId: getEarnings
+      summary: Your earnings by state, in micro-dollars
+      tags: [Publish]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EarningsBalance" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/publish/earnings/credit:
+    post:
+      operationId: convertEarningsToCredit
+      summary: Use available earnings as credit
+      tags: [Publish]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [credit_cents], properties: { credit_cents: { type: integer, format: int64 } } }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not allowed
+        "422":
+          description: A field is not valid
+
+  /v1/publish/payouts:
+    get:
+      operationId: getPayouts
+      summary: Verification, bank account and payout requests
+      tags: [Publish]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PayoutOverview" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not allowed
+    post:
+      operationId: requestPayout
+      summary: Ask for your available earnings to be paid out
+      tags: [Publish]
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Payout" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not allowed
+        "409":
+          description: Already in progress
+        "422":
+          description: A field is not valid
+
+  /v1/publish/payouts/verification:
+    put:
+      operationId: submitCreatorVerification
+      summary: Send your identity for review
+      tags: [Publish]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatorVerificationRequest" }
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not allowed
+        "422":
+          description: A field is not valid
+
+  /v1/publish/payouts/account:
+    put:
+      operationId: saveBankAccount
+      summary: Save where payouts are sent
+      tags: [Publish]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PayoutBankAccount" }
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not allowed
+        "422":
+          description: A field is not valid
+
+  /v1/publish/payouts/document:
+    post:
+      operationId: createDocumentUpload
+      summary: A place to upload an identity document
+      tags: [Publish]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [upload_url, document_key], properties: { upload_url: { type: string }, document_key: { type: string } } }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not allowed
+
+  /v1/publish/review/verifications/{number}:
+    get:
+      operationId: reviewCreatorVerification
+      summary: The details behind a verification (founder only)
+      tags: [Publish]
+      parameters:
+        - { name: number, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationReview" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found, or closed in the current mode
+
+  /v1/publish/review/payouts/{number}:
+    get:
+      operationId: reviewPayout
+      summary: Where a requested payout is to be sent (founder only)
+      tags: [Publish]
+      parameters:
+        - { name: number, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PayoutReview" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found, or closed in the current mode
+
+  /v1/catalogue:
+    get:
+      operationId: searchCatalogue
+      summary: Search the public directory
+      tags: [Publish]
+      security: []
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: category, in: query, required: false, schema: { type: string } }
+        - { name: creator, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, format: int64 } }
+        - { name: offset, in: query, required: false, schema: { type: integer, format: int64 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { type: array, items: { $ref: "#/components/schemas/Listing" } } } }
+        "404":
+          description: Not found, or closed in the current mode
+
+  /v1/catalogue/{creator}/{name}:
+    get:
+      operationId: getCatalogueListing
+      summary: One public listing
+      tags: [Publish]
+      security: []
+      parameters:
+        - { name: creator, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Listing" }
+        "404":
+          description: Not found, or closed in the current mode
+        "410":
+          description: The listing was public and has been removed
+
+  /v1/catalogue/{creator}/{name}/openapi.json:
+    get:
+      operationId: getListingOpenApi
+      summary: The OpenAPI document of one listing
+      tags: [Publish]
+      security: []
+      parameters:
+        - { name: creator, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "404":
+          description: Not found, or closed in the current mode
+
+  /v1/run/{creator}/{name}:
+    post:
+      operationId: startListingCall
+      summary: Call a listing; returns a job
+      tags: [Publish]
+      parameters:
+        - { name: creator, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
+        - { name: X-Callback-Url, in: header, required: false, schema: { type: string } }
+        - { name: X-Max-Price-Micros, in: header, required: false, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "202":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CallAccepted" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "402":
+          description: Not enough credit or over a spending cap
+        "403":
+          description: Not allowed
+        "404":
+          description: Not found, or closed in the current mode
+        "422":
+          description: A field is not valid
+        "429":
+          description: Too many requests
+
+  /v1/run/{creator}/{name}/sync:
+    post:
+      operationId: runListingSync
+      summary: Call a listing and wait for the result
+      description: "Waits up to the sync limit; after that the job is returned still running."
+      tags: [Publish]
+      parameters:
+        - { name: creator, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string } }
+        - { name: X-Max-Price-Micros, in: header, required: false, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CallJob" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "402":
+          description: Not enough credit or over a spending cap
+        "403":
+          description: Not allowed
+        "404":
+          description: Not found, or closed in the current mode
+        "422":
+          description: A field is not valid
+        "429":
+          description: Too many requests
+
+  /v1/run/jobs/{id}:
+    get:
+      operationId: getListingJob
+      summary: The state and result of a call
+      tags: [Publish]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CallJob" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found, or closed in the current mode
+    delete:
+      operationId: cancelListingJob
+      summary: Cancel a queued call
+      tags: [Publish]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found, or closed in the current mode
+
+  /v1/run/callback-secret:
+    get:
+      operationId: getCallbackSecret
+      summary: The key that signs callbacks to you
+      tags: [Publish]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [secret], properties: { secret: { type: string } } }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not allowed
+        "404":
+          description: Not found, or closed in the current mode
+
+  /v1/run/uploads:
+    post:
+      operationId: createCallUpload
+      summary: A place to upload an input too big for the request
+      tags: [Publish]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CallUpload" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not allowed
+        "404":
+          description: Not found, or closed in the current mode
+        "429":
+          description: Too many requests
+
   # ── Notifications ────────────────────────────────────────────────────────────
 
   /v1/notifications/channels:
@@ -3526,6 +4048,229 @@ components:
   # ── Enum Schemas (reusable) ─────────────────────────────────────────────────
 
   schemas:
+    CreatorProfile:
+      type: object
+      required: [handle, display_name]
+      properties:
+        handle: { type: string }
+        display_name: { type: string }
+        bio: { type: string }
+
+    MyListing:
+      type: object
+      required: [id, name, title, state, calls_30d, failed_30d, callers_30d, earned_micros_30d]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        title: { type: string }
+        state: { type: string, enum: [active, unpublished, suspended, paused] }
+        state_reason: { type: [string, "null"] }
+        version: { type: [integer, "null"], format: int64 }
+        version_status: { type: [string, "null"] }
+        version_reason: { type: [string, "null"] }
+        live_version: { type: [integer, "null"], format: int64 }
+        calls_30d: { type: integer, format: int64 }
+        failed_30d: { type: integer, format: int64 }
+        callers_30d: { type: integer, format: int64 }
+        earned_micros_30d: { type: integer, format: int64 }
+
+    MyListings:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/MyListing" } }
+
+    PublishListingRequest:
+      type: object
+      required: [function, name, title, summary, category, input_schema, output_schema, example_input, model_name, model_licence, licence_confirmed]
+      properties:
+        function: { type: string }
+        name: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        description: { type: string }
+        category: { type: string }
+        tags: { type: array, items: { type: string } }
+        input_schema: { type: object, additionalProperties: true }
+        output_schema: { type: object, additionalProperties: true }
+        example_input: { type: object, additionalProperties: true }
+        markup_micros: { type: integer, format: int64 }
+        unit: { type: string, enum: [call, second, page, image, thousand_chars] }
+        units_field: { type: string }
+        max_units: { type: integer, format: int64 }
+        model_name: { type: string }
+        model_licence: { type: string }
+        licence_confirmed: { type: boolean }
+
+    ListingSubmitted:
+      type: object
+      required: [listing_id, version, status, address]
+      properties:
+        listing_id: { type: string, format: uuid }
+        version: { type: integer, format: int64 }
+        status: { type: string }
+        address: { type: string }
+
+    Listing:
+      type: object
+      required: [creator, name, title, summary, category, input_schema, output_schema, example_input, gpu_type, unit, markup_micros]
+      properties:
+        creator: { type: string }
+        creator_name: { type: string }
+        name: { type: string }
+        title: { type: string }
+        summary: { type: string }
+        description: { type: string }
+        category: { type: string }
+        tags: { type: array, items: { type: string } }
+        input_schema: { type: object, additionalProperties: true }
+        output_schema: { type: object, additionalProperties: true }
+        example_input: { type: object, additionalProperties: true }
+        example_output: { type: [object, "null"], additionalProperties: true }
+        model_name: { type: string }
+        model_licence: { type: string }
+        gpu_type: { type: string }
+        unit: { type: string }
+        markup_micros: { type: integer, format: int64 }
+        max_units: { type: integer, format: int64 }
+        timeout_seconds: { type: integer, format: int64 }
+        calls_30d: { type: integer, format: int64 }
+
+    CallAccepted:
+      type: object
+      required: [job_id, max_price_micros]
+      properties:
+        job_id: { type: string, format: uuid }
+        max_price_micros: { type: integer, format: int64 }
+
+    CallJob:
+      type: object
+      required: [job_id, creator, name, status, max_price_micros, created_at]
+      properties:
+        job_id: { type: string, format: uuid }
+        creator: { type: string }
+        name: { type: string }
+        status: { type: string }
+        output: { type: [object, "null"], additionalProperties: true }
+        error_code: { type: [string, "null"] }
+        error_message: { type: [string, "null"] }
+        max_price_micros: { type: integer, format: int64 }
+        price_micros: { type: [integer, "null"], format: int64 }
+        units: { type: [integer, "null"], format: int64 }
+        billed_ms: { type: [integer, "null"], format: int64 }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+
+    CallUpload:
+      type: object
+      required: [upload_url, url]
+      properties:
+        upload_url: { type: string }
+        url: { type: string }
+
+    WarmPlanRequest:
+      type: object
+      required: [policy]
+      properties:
+        policy: { type: string, enum: [sleep, adaptive, schedule, boost, reserved] }
+        hours: { type: integer, format: int64 }
+        days: { type: array, items: { type: integer } }
+        from_hour: { type: integer, format: int64 }
+        to_hour: { type: integer, format: int64 }
+        reservation_id: { type: string, format: uuid }
+
+    WarmPlan:
+      type: object
+      required: [policy, cents_per_hour]
+      properties:
+        policy: { type: string }
+        until: { type: [string, "null"], format: date-time }
+        days: { type: [array, "null"], items: { type: integer } }
+        from_hour: { type: [integer, "null"], format: int64 }
+        to_hour: { type: [integer, "null"], format: int64 }
+        cents_per_hour: { type: integer, format: int64 }
+
+    EarningsBalance:
+      type: object
+      required: [pending_micros, available_micros, reserved_micros, paid_micros, used_micros, shortfall_micros]
+      properties:
+        pending_micros: { type: integer, format: int64 }
+        available_micros: { type: integer, format: int64 }
+        reserved_micros: { type: integer, format: int64 }
+        paid_micros: { type: integer, format: int64 }
+        used_micros: { type: integer, format: int64 }
+        shortfall_micros: { type: integer, format: int64 }
+
+    Payout:
+      type: object
+      required: [id, amount_cents, state, tax_cents, fee_cents, requested_at]
+      properties:
+        id: { type: string, format: uuid }
+        amount_cents: { type: integer, format: int64 }
+        state: { type: string, enum: [requested, approved, paid, rejected, failed] }
+        reference: { type: [string, "null"] }
+        reason: { type: [string, "null"] }
+        tax_cents: { type: integer, format: int64 }
+        fee_cents: { type: integer, format: int64 }
+        requested_at: { type: string, format: date-time }
+        paid_at: { type: [string, "null"], format: date-time }
+
+    PayoutOverview:
+      type: object
+      required: [enabled, minimum_cents, payouts]
+      properties:
+        enabled: { type: boolean }
+        verification: { type: [string, "null"] }
+        verification_reason: { type: [string, "null"] }
+        account_last4: { type: [string, "null"] }
+        paused_until: { type: [string, "null"], format: date-time }
+        minimum_cents: { type: integer, format: int64 }
+        payouts: { type: array, items: { $ref: "#/components/schemas/Payout" } }
+
+    CreatorVerificationRequest:
+      type: object
+      required: [entity_type, country, legal_name, address, tax_id, accept_agreement]
+      properties:
+        entity_type: { type: string, enum: [person, company] }
+        country: { type: string }
+        legal_name: { type: string }
+        address: { type: string }
+        tax_id: { type: string }
+        document_key: { type: string }
+        accept_agreement: { type: boolean }
+
+    PayoutBankAccount:
+      type: object
+      required: [holder_name, bank_name, account_number]
+      properties:
+        holder_name: { type: string }
+        bank_name: { type: string }
+        ifsc: { type: [string, "null"] }
+        swift: { type: [string, "null"] }
+        account_number: { type: string }
+
+    PayoutReview:
+      type: object
+      required: [number, state, amount_cents, international, bank]
+      properties:
+        number: { type: integer, format: int64 }
+        state: { type: string }
+        amount_cents: { type: integer, format: int64 }
+        international: { type: boolean }
+        bank: { $ref: "#/components/schemas/PayoutBankAccount" }
+
+    VerificationReview:
+      type: object
+      required: [number, status, country, entity_type, identity]
+      properties:
+        number: { type: integer, format: int64 }
+        status: { type: string }
+        country: { type: string }
+        entity_type: { type: string }
+        identity: { type: object, properties: { legal_name: { type: string }, address: { type: string }, tax_id: { type: string } } }
+        bank: { type: [object, "null"], additionalProperties: true }
+        document_url: { type: [string, "null"] }
+
     PublishStatus:
       type: object
       required: [mode]
@@ -3945,7 +4690,12 @@ components:
           description: |
             Permission scopes. Empty array grants all scopes.
             Available scopes: `functions:invoke`, `functions:deploy`, `functions:read`,
-            `models:read`, `models:write`, `billing:read`, `secrets:write`.
+            `models:read`, `models:write`, `billing:read`, `secrets:write`,
+            `listings:call` (call published listings and nothing else).
+        monthly_cap_cents:
+          type: [integer, "null"]
+          format: int64
+          description: Most a `listings:call` key may spend in a month; only for that scope alone.
         expires_at:
           type: [string, "null"]
           format: date-time

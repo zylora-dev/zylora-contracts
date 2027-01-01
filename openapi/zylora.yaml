@@ -3171,7 +3171,7 @@ paths:
 
   /v1/publish/listings/{name}/appeal:
     post:
-      operationId: appealSuspension
+      operationId: appealListingSuspension
       summary: Ask for a suspended listing to be looked at again
       tags: [Publish]
       parameters:

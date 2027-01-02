@@ -237,6 +237,7 @@ paths:
                   per_second_rate: "0.0222"
                   available: true
                   regions: [us, eu]
+                  countries: [usa, ro]
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -1053,7 +1054,10 @@ paths:
               properties:
                 region:
                   type: string
-                  enum: [auto, us, eu, asia]
+                  description: >-
+                    A continent (`us` is North America, `eu` Europe, `asia` Asia-Pacific) or one
+                    country (`usa`, `ca`, `cz`, `fr`, `is`, `nl`, `no`, `ro`, `se`, `au`, `in`, `jp`).
+                  enum: [auto, us, eu, asia, usa, ca, cz, fr, is, nl, "no", ro, se, au, in, jp]
                 region_mode:
                   type: string
                   enum: [prefer, only]
@@ -4479,6 +4483,15 @@ components:
           type: object
           additionalProperties:
             type: string
+        secrets:
+          type: array
+          description: Names of saved secrets the deployment reads, such as `HF_TOKEN` for a gated model.
+          items:
+            type: string
+        min_instances:
+          type: integer
+          minimum: 0
+          description: Instances kept running while idle. Billed, and limited by your plan.
 
     TemplateDeployment:
       type: object
@@ -5957,7 +5970,7 @@ components:
       properties:
         region:
           type: string
-          enum: [auto, us, eu, asia]
+          enum: [auto, us, eu, asia, usa, ca, cz, fr, is, nl, "no", ro, se, au, in, jp]
         region_mode:
           type: string
           enum: [prefer, only]
@@ -6348,6 +6361,14 @@ components:
           items:
             type: string
             enum: [us, eu, asia]
+        countries:
+          type: [array, "null"]
+          description: >-
+            Countries with this GPU in stock now, refreshed about every two minutes. `null` when
+            stock cannot be read.
+          items:
+            type: string
+            enum: [usa, ca, cz, fr, is, nl, "no", ro, se, au, in, jp]
 
     LivenessResponse:
       type: object

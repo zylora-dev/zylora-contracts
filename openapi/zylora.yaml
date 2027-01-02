@@ -4504,7 +4504,7 @@ components:
 
     GpuTypeEnum:
       type: string
-      enum: [t4, l4, rtx4090, a100_40gb, a100_80gb, l40s, h100, h200, b200, mi300x]
+      enum: [t4, l4, rtx4090, a100_40gb, a100_80gb, l40s, a40, rtx_a6000, rtx_pro_6000, h100, h200, b200, mi300x]
       description: GPU instance type
 
     RuntimeEnum:
